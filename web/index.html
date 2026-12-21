@@ -532,11 +532,13 @@
     /* ---------- Bottom Sheets (Mobile) -> Centered Modals (Desktop) ---------- */
     dialog {
       position: fixed;
-      inset: auto 0 0 0;
-      margin: 0;
+      inset: 0;
+      margin: auto 0 0 0;
       width: 100%;
       max-width: 100%;
-      max-height: 86dvh;
+      height: fit-content;
+      max-height: 85vh;
+      max-height: 85dvh;
       padding: 0;
       border-radius: 24px 24px 0 0;
       border: 1px solid var(--border-strong);
@@ -549,11 +551,11 @@
     dialog[open] {
       display: flex;
       flex-direction: column;
-      animation: sheetUp 0.2s ease-out;
+      animation: sheetFade 0.16s ease-out;
     }
-    @keyframes sheetUp {
-      from { transform: translateY(24px); opacity: 0.6; }
-      to { transform: translateY(0); opacity: 1; }
+    @keyframes sheetFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
     dialog:modal { overscroll-behavior: contain; }
     dialog::backdrop {
@@ -586,7 +588,7 @@
     .sheet-foot {
       flex: none;
       display: flex; gap: 10px;
-      padding: 12px 18px max(16px, env(safe-area-inset-bottom, 0px));
+      padding: 12px 18px max(20px, env(safe-area-inset-bottom, 0px));
       border-top: 1px solid var(--border);
       background: var(--card);
     }
@@ -958,7 +960,7 @@
   <!-- Sheet 2: "I'll bring this / I'll lend this / I'll join" Sheet with Stepper -->
   <dialog id="pledgeSheet" closedby="any" aria-labelledby="pledgeTitle">
     <div class="sheet-grab" aria-hidden="true"></div>
-    <form id="pledgeForm" method="dialog" novalidate style="display:flex;flex-direction:column;min-height:0;flex:1">
+    <form id="pledgeForm" method="dialog" novalidate style="display:flex;flex-direction:column;min-height:0;max-height:calc(85dvh - 18px)">
       <div class="sheet-head">
         <div>
           <h2 class="font-display" id="pledgeTitle">I'll bring this</h2>
@@ -1001,7 +1003,7 @@
   <!-- Sheet 3: Waze-Style "+ Report Alert" Sheet -->
   <dialog id="alertSheet" closedby="any" aria-labelledby="alertSheetTitle">
     <div class="sheet-grab" aria-hidden="true"></div>
-    <form id="alertForm" method="dialog" novalidate style="display:flex;flex-direction:column;min-height:0;flex:1">
+    <form id="alertForm" method="dialog" novalidate style="display:flex;flex-direction:column;min-height:0;max-height:calc(85dvh - 18px)">
       <div class="sheet-head">
         <div>
           <h2 class="font-display" id="alertSheetTitle">Report a Road or Area Alert</h2>
@@ -1059,7 +1061,7 @@
   <!-- Sheet 4: "+ Ask for Help" Sheet -->
   <dialog id="askSheet" closedby="any" aria-labelledby="askSheetTitle">
     <div class="sheet-grab" aria-hidden="true"></div>
-    <form id="askForm" method="dialog" novalidate style="display:flex;flex-direction:column;min-height:0;flex:1">
+    <form id="askForm" method="dialog" novalidate style="display:flex;flex-direction:column;min-height:0;max-height:calc(85dvh - 18px)">
       <div class="sheet-head">
         <div>
           <h2 class="font-display" id="askSheetTitle">Ask Neighbours for Help</h2>
