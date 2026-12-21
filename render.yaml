@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: myrelief-api
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: myrelief-db
+          property: connectionString
+      - key: TZ
+        value: Asia/Kuala_Lumpur
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_MODE
+        value: webhook
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+
+databases:
+  - name: myrelief-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"

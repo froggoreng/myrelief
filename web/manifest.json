@@ -1,0 +1,17 @@
+{
+  "name": "MyRelief",
+  "short_name": "MyRelief",
+  "description": "Community emergency alerts, safe parking, and shelter help for Malaysia",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090D16",
+  "theme_color": "#090D16",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

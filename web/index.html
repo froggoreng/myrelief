@@ -1,0 +1,2262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#090D16" />
+  <title>MyRelief · Community Emergency &amp; Neighbourhood Help</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090D16;
+      --card: #121826;
+      --well: #1A2234;
+      --hover: #222C42;
+      --border: #243047;
+      --border-strong: #344463;
+      --text: #F4F7FB;
+      --text-2: #A6B2C8;
+      --text-3: #7A88A2;
+
+      --coral: #FF6B4A;
+      --coral-hover: #FF8266;
+      --coral-soft: rgba(255, 107, 74, 0.16);
+      --teal: #14B8A6;
+      --teal-hover: #2DD4BF;
+      --teal-soft: rgba(20, 184, 166, 0.16);
+      --green: #10B981;
+      --green-hover: #34D399;
+      --green-soft: rgba(16, 185, 129, 0.16);
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --red: #EF4444;
+      --red-soft: rgba(239, 68, 68, 0.18);
+      --blue: #3B82F6;
+      --blue-soft: rgba(59, 130, 246, 0.16);
+
+      --r-lg: 18px;
+      --r-md: 13px;
+      --r-pill: 9999px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      --shadow-pop: 0 22px 56px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+    body {
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      touch-action: manipulation;
+      overflow: hidden;
+    }
+    .font-display { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; letter-spacing: -0.02em; }
+    h1, h2, h3 { text-wrap: balance; }
+    p { text-wrap: pretty; }
+    .num { font-variant-numeric: tabular-nums; }
+    svg.ic {
+      width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.9;
+      fill: none; stroke-linecap: round; stroke-linejoin: round; flex: none;
+    }
+    button { font: inherit; touch-action: manipulation; }
+
+    /* ---------- Root App Shell (Dynamic Viewport Height) ---------- */
+    .app-shell {
+      height: 100vh;
+      height: 100dvh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background:
+        radial-gradient(640px 320px at 0% 0%, rgba(255, 107, 74, 0.08), transparent 62%),
+        radial-gradient(640px 320px at 100% 0%, rgba(20, 184, 166, 0.07), transparent 60%),
+        var(--bg);
+    }
+
+    /* ---------- Header (Mobile-First Compact Bar) ---------- */
+    .topbar {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+      background: rgba(13, 18, 30, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      z-index: 600;
+    }
+    .top-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-icon { width: 34px; height: 34px; display: block; flex: none; border-radius: 10px; }
+    .brand-title { display: none; }
+
+    /* Mobile District Pill Select */
+    .dist-select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .dist-select {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      height: 44px;
+      padding: 0 32px 0 14px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--well);
+      color: var(--text);
+      font: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 42px;
+      cursor: pointer;
+    }
+    .dist-select-wrap svg.ic {
+      position: absolute; right: 10px; pointer-events: none;
+      width: 15px; height: 15px; color: var(--text-2);
+    }
+
+    /* Mobile Live Risk Pulse Pill (taps to Safety tab) */
+    .risk-chip-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      min-height: 44px; padding: 0 13px; border-radius: var(--r-pill);
+      border: 1px solid var(--border); background: var(--well);
+      color: var(--text); font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap; flex: none;
+    }
+    .risk-dot {
+      width: 9px; height: 9px; border-radius: 50%; flex: none;
+      background: var(--green); box-shadow: 0 0 0 3px var(--green-soft);
+    }
+    .risk-chip-btn[data-risk="HEADS_UP"] { border-color: rgba(245, 158, 11, 0.45); color: #FCD34D; background: rgba(245, 158, 11, 0.12); }
+    .risk-chip-btn[data-risk="HEADS_UP"] .risk-dot { background: var(--amber); box-shadow: 0 0 0 3px var(--amber-soft); }
+    .risk-chip-btn[data-risk="ACT_NOW"] { border-color: rgba(239, 68, 68, 0.5); color: #FCA5A5; background: rgba(239, 68, 68, 0.14); }
+    .risk-chip-btn[data-risk="ACT_NOW"] .risk-dot { background: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+
+    /* Desktop-only header controls */
+    .desktop-districts, .desktop-actions, .desktop-banner { display: none; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 44px; padding: 0 15px; border-radius: var(--r-pill);
+      border: 1px solid var(--border-strong); background: var(--well); color: var(--text);
+      font-size: 0.84rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+      text-decoration: none; transition: background 0.15s, transform 0.1s;
+    }
+    .btn:hover:not(:disabled) { background: var(--hover); }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-coral { background: var(--coral); border-color: var(--coral); color: #FFFFFF; font-weight: 700; }
+    .btn-coral:hover:not(:disabled) { background: var(--coral-hover); border-color: var(--coral-hover); }
+    .btn-teal { background: var(--teal-soft); border-color: rgba(20, 184, 166, 0.4); color: #5EEAD4; }
+    .btn-teal:hover:not(:disabled) { background: rgba(20, 184, 166, 0.25); }
+    .btn-green { background: var(--green); border-color: var(--green); color: #052E1E; font-weight: 700; }
+    .btn-green:hover:not(:disabled) { background: var(--green-hover); border-color: var(--green-hover); }
+    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 0.78rem; }
+
+    /* ---------- Main Stage ---------- */
+    .stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ---------- Map View (Full-bleed on Mobile Tab 1) ---------- */
+    .pane-map {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .pane-map.mobile-hidden { display: none; }
+    #liveMap { width: 100%; height: 100%; background: #0C101B; }
+    /* Dark Matter visual tone over free OpenStreetMap (zero API-key watermark) */
+    #liveMap .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(91%) contrast(92%) saturate(80%);
+    }
+    .leaflet-control-attribution {
+      background: rgba(9, 13, 22, 0.78) !important;
+      color: var(--text-3) !important;
+      font-size: 10px !important;
+      border-radius: 6px 0 0 0;
+    }
+    .leaflet-control-attribution a { color: var(--text-2) !important; }
+    .leaflet-bar a {
+      background: rgba(18, 24, 38, 0.94) !important;
+      color: var(--text) !important;
+      border-color: var(--border) !important;
+    }
+
+    /* Floating Swipeable Map Filter Bar */
+    .map-top-bar {
+      position: absolute; top: 10px; left: 10px; right: 10px; z-index: 500;
+      pointer-events: none;
+    }
+    .map-pills {
+      display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+      padding: 4px; max-width: 100%; width: fit-content;
+      background: rgba(13, 18, 30, 0.88); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: var(--r-pill);
+      box-shadow: var(--shadow); pointer-events: auto;
+    }
+    .map-pills::-webkit-scrollbar { display: none; }
+    .layer-pill {
+      display: inline-flex; align-items: center; gap: 5px; flex: none;
+      min-height: 36px; padding: 0 10px; border-radius: var(--r-pill);
+      border: 0; background: transparent; color: var(--text-2);
+      font-size: 0.74rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .layer-pill.active {
+      background: var(--hover); color: var(--text);
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+    }
+    .l-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+    /* Floating GPS "Near Me" & "+ Report" FAB (Thumb Zone) */
+    .map-fabs {
+      position: absolute; right: 14px; bottom: 16px; z-index: 500;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+    }
+    .fab-gps {
+      width: 46px; height: 46px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: rgba(18, 24, 38, 0.94); border: 1px solid var(--border-strong);
+      color: var(--text); box-shadow: var(--shadow); cursor: pointer;
+    }
+    .fab-gps:hover { background: var(--hover); color: var(--teal-hover); }
+    .fab-report {
+      display: inline-flex; align-items: center; gap: 7px;
+      height: 48px; padding: 0 18px; border-radius: var(--r-pill);
+      border: 0; background: var(--coral); color: #FFFFFF;
+      font-size: 0.88rem; font-weight: 700;
+      box-shadow: 0 10px 26px rgba(255, 107, 74, 0.45); cursor: pointer;
+    }
+    .fab-report:hover { background: var(--coral-hover); }
+
+    .map-pick-banner {
+      display: none;
+      position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 560;
+      background: var(--coral); color: #FFFFFF; font-weight: 700; font-size: 0.82rem;
+      padding: 8px 14px; border-radius: var(--r-pill); box-shadow: var(--shadow-pop);
+      align-items: center; gap: 10px; white-space: nowrap; max-width: calc(100% - 24px);
+    }
+    .map-pick-banner.active { display: inline-flex; }
+
+    /* Custom Map Markers */
+    .pin-alert {
+      position: relative; width: 40px; height: 40px; border-radius: 50%;
+      display: grid; place-items: center; color: #FFFFFF;
+      background: #EF4444; border: 2.5px solid #FFFFFF;
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.5);
+    }
+    .pin-alert.watch { background: #F59E0B; box-shadow: 0 6px 18px rgba(245, 158, 11, 0.45); }
+    .pin-alert::after {
+      content: ""; position: absolute; inset: -6px; border-radius: 50%;
+      border: 2px solid #EF4444; opacity: 0.6;
+      animation: pinPulse 2.1s ease-out infinite;
+    }
+    .pin-alert.watch::after { border-color: #F59E0B; }
+    @keyframes pinPulse {
+      0% { transform: scale(0.84); opacity: 0.75; }
+      100% { transform: scale(1.4); opacity: 0; }
+    }
+    .pin-cnt {
+      position: absolute; top: -6px; right: -7px;
+      background: #090D16; color: #FFFFFF; border: 1px solid var(--border-strong);
+      font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: var(--r-pill);
+    }
+    .pin-shelter {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 11px 0 8px; border-radius: var(--r-pill);
+      background: #121826; color: #F4F7FB; border: 2px solid var(--blue);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55); white-space: nowrap;
+      font-size: 0.74rem; font-weight: 700;
+    }
+    .pin-shelter.urgent { border-color: var(--coral); }
+    .pin-shelter-ico {
+      width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--blue-soft); color: #60A5FA;
+    }
+    .pin-shelter.urgent .pin-shelter-ico { background: var(--coral-soft); color: var(--coral); }
+    .pin-safe {
+      width: 36px; height: 36px; border-radius: 12px;
+      display: grid; place-items: center;
+      background: #0E2B2A; color: #2DD4BF; border: 2px solid var(--teal);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); font-weight: 800; font-size: 0.86rem;
+    }
+    .pin-user {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #3B82F6; border: 3px solid #FFFFFF;
+      box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.25);
+    }
+
+    /* ---------- Content Panel (Mobile Tabs 2/3/4 & Desktop Right 40%) ---------- */
+    .pane-side {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .pane-side.mobile-hidden { display: none; }
+
+    .side-sticky-head {
+      flex: none;
+      padding: 12px 14px 10px;
+      background: rgba(13, 18, 30, 0.94);
+      border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .side-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .side-title-row h2 { margin: 0; font-size: 1.08rem; font-weight: 800; }
+
+    .shelter-chip {
+      display: none; align-items: center; gap: 6px;
+      min-height: 32px; padding: 0 11px; border-radius: var(--r-pill);
+      background: var(--coral-soft); color: #FFA793; border: 0;
+      font-size: 0.76rem; font-weight: 700; cursor: pointer; align-self: flex-start;
+    }
+    .shelter-chip.show { display: inline-flex; }
+
+    .cat-pills {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+    }
+    .cat-pill {
+      position: relative;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-height: 44px; padding: 0 8px; border-radius: var(--r-pill);
+      border: 1px solid var(--border); background: var(--well); color: var(--text-2);
+      font-size: 0.77rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .cat-pill[aria-selected="true"] {
+      background: var(--coral-soft); border-color: var(--coral); color: #FFFFFF;
+    }
+    .pill-cnt {
+      font-size: 0.71rem; font-weight: 700; padding: 1px 7px; border-radius: var(--r-pill);
+      background: rgba(255, 255, 255, 0.08); color: var(--text-2);
+    }
+    .cat-pill[aria-selected="true"] .pill-cnt { background: var(--coral); color: #FFFFFF; }
+    .pill-cnt.live { background: var(--green-soft); color: #34D399; }
+
+    .search-wrap { position: relative; }
+    .search-wrap svg.ic {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      width: 16px; height: 16px; color: var(--text-3); pointer-events: none;
+    }
+    .search-wrap input {
+      width: 100%; height: 44px; padding: 0 12px 0 38px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--well); color: var(--text);
+      font: inherit; font-size: 16px;
+    }
+    .search-wrap input:focus { outline: none; border-color: var(--coral); }
+
+    /* Desktop 5-tab bar inside side panel (hidden on mobile) */
+    .desktop-side-tabs { display: none; }
+
+    .side-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 12px 14px 20px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    /* ---------- Cards (Help Feed, Active Drops, Safety Hub) ---------- */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px;
+    }
+    .card + .card { margin-top: 11px; }
+
+    .need-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .need-title { margin: 0; font-size: 0.96rem; font-weight: 700; line-height: 1.3; }
+    .need-loc {
+      display: inline-flex; align-items: center; gap: 5px; margin-top: 4px;
+      padding: 0; border: 0; background: transparent; color: var(--text-2);
+      font-size: 0.78rem; cursor: pointer; text-align: left;
+    }
+    .need-loc:hover { color: var(--teal-hover); }
+    .share-btn {
+      width: 44px; height: 44px; border-radius: 12px; flex: none;
+      display: grid; place-items: center;
+      border: 1px solid var(--border); background: var(--well); color: var(--text-2);
+      cursor: pointer;
+    }
+    .share-btn:hover { background: var(--hover); color: var(--teal-hover); }
+
+    .need-badge-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+    .still-pill {
+      display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--r-pill);
+      font-size: 0.75rem; font-weight: 700; background: var(--coral-soft); color: #FFA793;
+    }
+    .still-pill.done { background: var(--green-soft); color: #34D399; }
+    .need-sub { font-size: 0.76rem; color: var(--text-2); }
+
+    .prog-bar {
+      display: flex; height: 8px; border-radius: var(--r-pill);
+      background: #0B101B; overflow: hidden; margin: 8px 0 12px;
+    }
+    .prog-bar .p-done { background: var(--green); height: 100%; transition: width 0.3s; }
+    .prog-bar .p-way { background: var(--amber); height: 100%; transition: width 0.3s; }
+    .card-cta { width: 100%; min-height: 46px; border-radius: 12px; font-size: 0.88rem; }
+
+    /* Active Drops */
+    .drop-card { border-color: rgba(16, 185, 129, 0.36); }
+    .drop-timer {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.78rem; font-weight: 700; color: #FCD34D; margin: 10px 0 6px;
+    }
+    .drop-bar { height: 6px; border-radius: var(--r-pill); background: #0B101B; overflow: hidden; margin-bottom: 12px; }
+    .drop-bar i { display: block; height: 100%; background: var(--green); transition: width 1s linear; }
+    .drop-btns { display: flex; gap: 8px; }
+    .drop-btns .btn-green { flex: 1; border-radius: 12px; }
+    .drop-btns .btn-rel { border-radius: 12px; color: var(--text-2); }
+
+    .section-kicker {
+      font-size: 0.73rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-3); margin: 16px 0 9px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .section-kicker:first-child { margin-top: 2px; }
+
+    /* Safety Hub Cards */
+    .risk-card { position: relative; overflow: hidden; padding-left: 18px; }
+    .risk-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--green); }
+    .risk-card[data-risk="HEADS_UP"]::before { background: var(--amber); }
+    .risk-card[data-risk="ACT_NOW"]::before { background: var(--red); }
+    .risk-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: var(--r-pill);
+      background: var(--green-soft); color: #34D399; margin-bottom: 7px;
+    }
+    .risk-card[data-risk="HEADS_UP"] .risk-tag { background: var(--amber-soft); color: #FCD34D; }
+    .risk-card[data-risk="ACT_NOW"] .risk-tag { background: var(--red-soft); color: #FCA5A5; }
+
+    .safe-card-head { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 10px; }
+    .safe-ico {
+      width: 40px; height: 40px; border-radius: 12px; flex: none;
+      display: grid; place-items: center;
+      background: var(--teal-soft); color: #2DD4BF; font-weight: 800; font-size: 0.95rem;
+    }
+    .nav-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .nav-pair .btn { border-radius: 11px; min-height: 44px; font-size: 0.8rem; }
+
+    .chk-item {
+      display: flex; align-items: center; gap: 12px;
+      min-height: 48px; padding: 10px 12px; border-radius: 12px;
+      background: var(--well); border: 1px solid var(--border); cursor: pointer;
+    }
+    .chk-item + .chk-item { margin-top: 8px; }
+    .chk-item input { width: 20px; height: 20px; accent-color: var(--green); flex: none; cursor: pointer; }
+    .chk-item.done span { text-decoration: line-through; color: var(--text-3); }
+
+    .tg-row {
+      background: var(--well); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; margin-top: 8px;
+    }
+    .tg-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tg-cmd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.79rem; color: #5EEAD4; word-break: break-all; }
+    .tg-hint { font-size: 0.75rem; color: var(--text-2); margin-top: 4px; }
+
+    .activity-row {
+      display: flex; align-items: flex-start; gap: 9px;
+      padding: 9px 0; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--text-2);
+    }
+    .activity-row b { color: var(--text); }
+    .act-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; background: var(--teal); flex: none; }
+
+    .empty { text-align: center; padding: 36px 16px; color: var(--text-2); font-size: 0.86rem; }
+    .empty svg.ic { width: 30px; height: 30px; color: var(--text-3); margin-bottom: 8px; }
+
+    /* ---------- Mobile 4-Tab Fixed Bottom Navigation Bar (< 900px) ---------- */
+    .bottom-nav {
+      flex: none;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: rgba(13, 18, 30, 0.94);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+      padding: 6px max(6px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+      z-index: 600;
+    }
+    .bnav-btn {
+      position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      min-height: 50px; border: 0; background: transparent; color: var(--text-3);
+      font-size: 0.71rem; font-weight: 700; cursor: pointer; border-radius: 12px;
+    }
+    .bnav-btn svg.ic { width: 21px; height: 21px; }
+    .bnav-btn[aria-selected="true"] { color: var(--coral); }
+    .bnav-btn[aria-selected="true"]::before {
+      content: ""; position: absolute; top: 0; width: 26px; height: 3px;
+      border-radius: 0 0 4px 4px; background: var(--coral);
+    }
+    .bnav-badge {
+      position: absolute; top: 3px; right: calc(50% - 21px);
+      min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-pill);
+      background: var(--green); color: #052E1E; font-size: 0.66rem; font-weight: 800;
+      display: none; align-items: center; justify-content: center;
+    }
+    .bnav-badge.show { display: inline-flex; }
+    .bnav-risk-dot {
+      position: absolute; top: 6px; right: calc(50% - 16px);
+      width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+    }
+    .bnav-risk-dot[data-risk="HEADS_UP"] { background: var(--amber); }
+    .bnav-risk-dot[data-risk="ACT_NOW"] { background: var(--red); }
+
+    /* ---------- Bottom Sheets (Mobile) -> Centered Modals (Desktop) ---------- */
+    dialog {
+      position: fixed;
+      inset: auto 0 0 0;
+      margin: 0;
+      width: 100%;
+      max-width: 100%;
+      max-height: 86dvh;
+      padding: 0;
+      border-radius: 24px 24px 0 0;
+      border: 1px solid var(--border-strong);
+      border-bottom: 0;
+      background: var(--card);
+      color: var(--text);
+      box-shadow: var(--shadow-pop);
+      overflow: hidden;
+    }
+    dialog[open] {
+      display: flex;
+      flex-direction: column;
+      animation: sheetUp 0.2s ease-out;
+    }
+    @keyframes sheetUp {
+      from { transform: translateY(24px); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop {
+      background: rgba(5, 8, 15, 0.72);
+      backdrop-filter: blur(4px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    .sheet-grab {
+      width: 40px; height: 4px; border-radius: var(--r-pill);
+      background: var(--border-strong); margin: 10px auto 2px; flex: none;
+    }
+    .sheet-head {
+      flex: none;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding: 12px 18px 12px; border-bottom: 1px solid var(--border);
+    }
+    .sheet-head h2 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+    .sheet-head p { margin: 3px 0 0; font-size: 0.8rem; color: var(--text-2); }
+    .close-btn {
+      width: 44px; height: 44px; border-radius: 50%; flex: none;
+      border: 1px solid var(--border); background: var(--well); color: var(--text-2);
+      display: grid; place-items: center; cursor: pointer; margin: -6px -4px -6px 0;
+    }
+    .close-btn:hover { background: var(--hover); color: var(--text); }
+    .sheet-body {
+      flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+      padding: 14px 18px 10px;
+    }
+    .sheet-foot {
+      flex: none;
+      display: flex; gap: 10px;
+      padding: 12px 18px max(16px, env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--border);
+      background: var(--card);
+    }
+    .sheet-foot .btn { flex: 1; min-height: 48px; border-radius: 13px; }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600;
+      color: var(--text-2); margin-bottom: 6px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%; min-height: 46px; padding: 10px 13px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--well); color: var(--text);
+      font: inherit; font-size: 16px;
+    }
+    .field textarea { min-height: 74px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--coral); }
+
+    /* Big Mobile Stepper (- / Qty / +) */
+    .stepper {
+      display: grid; grid-template-columns: 52px 1fr 52px; gap: 8px; align-items: center;
+    }
+    .step-btn {
+      height: 48px; border-radius: 12px; border: 1px solid var(--border-strong);
+      background: var(--well); color: var(--text); font-size: 1.35rem; font-weight: 700;
+      cursor: pointer; display: grid; place-items: center;
+    }
+    .step-btn:hover { background: var(--hover); }
+    .stepper input { text-align: center; font-weight: 800; font-size: 1.05rem; -moz-appearance: textfield; }
+    .stepper input::-webkit-outer-spin-button,
+    .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .chip-opt {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 8px 10px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--well); color: var(--text-2);
+      font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .chip-opt.active { background: var(--coral-soft); border-color: var(--coral); color: #FFFFFF; }
+    .chip-opt.teal.active { background: var(--teal-soft); border-color: var(--teal); color: #5EEAD4; }
+    .form-err { min-height: 18px; font-size: 0.8rem; color: #FCA5A5; margin-bottom: 4px; }
+
+    /* ---------- Toasts: Top-Center on Mobile, Bottom-Right on Desktop ---------- */
+    .toast-stack {
+      position: fixed;
+      top: calc(64px + env(safe-area-inset-top, 0px));
+      left: 12px; right: 12px;
+      z-index: 1400;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      pointer-events: none;
+    }
+    .toast-card {
+      width: 100%; max-width: 420px;
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(18, 24, 38, 0.96); backdrop-filter: blur(12px);
+      border: 1px solid var(--border-strong); border-left: 4px solid var(--teal);
+      border-radius: 14px; padding: 11px 14px; color: var(--text);
+      font-size: 0.82rem; font-weight: 500; box-shadow: var(--shadow-pop);
+      animation: toastDrop 0.2s ease-out;
+    }
+    .toast-card.warn { border-left-color: var(--coral); }
+    @keyframes toastDrop {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ================================================================
+       DESKTOP ADAPTIVE VIEW (>= 900px) — 60% Map / 40% Panel Split
+       ================================================================ */
+    @media (min-width: 900px) {
+      .topbar { padding: 10px 18px; }
+      .brand-title {
+        display: block;
+      }
+      .brand-title h1 { margin: 0; font-size: 1.12rem; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+      .brand-title p { margin: 1px 0 0; font-size: 0.74rem; color: var(--text-2); }
+      .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); display: inline-block; }
+      .live-dot.offline { background: var(--amber); }
+
+      .dist-select-wrap, .risk-chip-btn, .bottom-nav, .fab-report { display: none !important; }
+
+      .desktop-districts {
+        display: flex; align-items: center; gap: 4px;
+        background: var(--well); border: 1px solid var(--border);
+        padding: 4px; border-radius: var(--r-pill);
+      }
+      .d-pill {
+        min-height: 32px; padding: 0 13px; border-radius: var(--r-pill);
+        border: 0; background: transparent; color: var(--text-2);
+        font-size: 0.79rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+      }
+      .d-pill:hover { color: var(--text); background: var(--hover); }
+      .d-pill.active { background: var(--text); color: #090D16; font-weight: 700; }
+
+      .desktop-actions { display: flex; align-items: center; gap: 8px; }
+      .desktop-actions .btn { min-height: 36px; padding: 0 13px; font-size: 0.8rem; }
+
+      /* Slim Dismissible Desktop Prevention Banner */
+      .desktop-banner {
+        flex: none;
+        position: relative;
+        display: flex; align-items: center; justify-content: space-between; gap: 14px;
+        padding: 9px 18px 9px 22px;
+        background: var(--card); border-bottom: 1px solid var(--border);
+      }
+      .desktop-banner.dismissed { display: none; }
+      .desktop-banner::before {
+        content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--green);
+      }
+      .desktop-banner[data-risk="HEADS_UP"]::before { background: var(--amber); }
+      .desktop-banner[data-risk="ACT_NOW"]::before { background: var(--red); }
+      .db-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+      .db-badge {
+        padding: 4px 10px; border-radius: var(--r-pill); font-size: 0.74rem; font-weight: 800;
+        background: var(--green-soft); color: #34D399; white-space: nowrap; flex: none;
+      }
+      .desktop-banner[data-risk="HEADS_UP"] .db-badge { background: var(--amber-soft); color: #FCD34D; }
+      .desktop-banner[data-risk="ACT_NOW"] .db-badge { background: var(--red-soft); color: #FCA5A5; }
+      .db-copy { min-width: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+      .db-copy strong { font-size: 0.85rem; }
+      .db-copy span { font-size: 0.79rem; color: var(--text-2); }
+      .db-right { display: flex; align-items: center; gap: 8px; flex: none; }
+
+      /* 60% Map / 40% Side Panel Split */
+      .stage {
+        display: grid;
+        grid-template-columns: 1.48fr 1fr;
+        gap: 14px;
+        padding: 14px 18px 16px;
+      }
+      .pane-map, .pane-side { display: flex !important; border-radius: var(--r-lg); border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow); }
+      .pane-side { background: var(--card); }
+
+      .side-sticky-head { padding: 12px 16px 10px; background: var(--card); }
+      .cat-pills { display: none; }
+      .desktop-side-tabs {
+        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+        border-bottom: 1px solid var(--border); padding: 0 6px; gap: 2px; flex: none;
+      }
+      .d-tab {
+        position: relative;
+        display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+        height: 42px; padding: 0 4px; border: 0; background: transparent;
+        color: var(--text-2); font-size: 0.74rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+      }
+      .d-tab:hover { color: var(--text); }
+      .d-tab[aria-selected="true"] { color: var(--text); }
+      .d-tab[aria-selected="true"]::after {
+        content: ""; position: absolute; inset: auto 6px 0;
+        border-block-end: 3px solid var(--coral); border-radius: 3px 3px 0 0;
+      }
+      .card { background: var(--well); }
+
+      /* Centered Modal Dialogs on Desktop */
+      dialog {
+        inset: 0;
+        margin: auto;
+        width: min(460px, 92vw);
+        max-height: 85dvh;
+        border-radius: 20px;
+        border-bottom: 1px solid var(--border-strong);
+      }
+      .sheet-grab { display: none; }
+      .sheet-foot .btn { min-height: 42px; }
+
+      /* Toasts Bottom-Right on Desktop */
+      .toast-stack {
+        top: auto; left: auto; right: 18px; bottom: 18px;
+        align-items: flex-end; max-width: 370px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Crisp Minimalist Inline SVG Sprite (zero emojis) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z"/><path d="M9 3v15M15 6v15"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .9-4.5 2.5C10.5 3.9 9.3 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7 7-7z"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10z"/><path d="M9 22V12h6v10"/></symbol>
+    <symbol id="i-waves" viewBox="0 0 24 24"><path d="M2 10c2 0 2-1.5 4-1.5S8 10 10 10s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M2 16c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s-6 6.7-6 11a6 6 0 0 0 12 0c0-4.3-6-11-6-11z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+    <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 3 5 12h4l-3 6h12l-3-6h4L12 3z"/><path d="M12 18v4"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c2 3 6 5.5 6 10.5a6 6 0 1 1-12 0C6 10 8.5 7.5 10 6c0 2 1 3 2 3 0-2.5 0-4.5 0-6z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-rain" viewBox="0 0 24 24"><path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24"/><path d="M16 14v6M8 14v6M12 16v6"/></symbol>
+    <symbol id="i-nav" viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-2-8-8-2z"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <!-- Compact Mobile Header / Full Desktop Navbar -->
+    <header class="topbar">
+      <div class="top-left">
+        <img src="/icon.svg" alt="MyRelief" class="brand-icon" />
+        <div class="brand-title">
+          <h1 class="font-display">MyRelief <span id="connDot" class="live-dot" title="Live updates connected"></span></h1>
+          <p>Neighbours helping neighbours across Malaysia</p>
+        </div>
+
+        <!-- Mobile District Pill Dropdown -->
+        <div class="dist-select-wrap">
+          <select id="mobileDistrictSelect" class="dist-select" aria-label="Choose area">
+            <option value="ALL">All Areas</option>
+            <option value="Shah Alam">Shah Alam</option>
+            <option value="Klang">Klang</option>
+            <option value="Hulu Langat">Hulu Langat</option>
+            <option value="Gombak">Gombak</option>
+          </select>
+          <svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg>
+        </div>
+      </div>
+
+      <!-- Mobile Risk Pulse Pill -> jumps to Safety Tab -->
+      <button type="button" class="risk-chip-btn" id="mobileRiskBtn" data-risk="HEADS_UP" aria-label="Open safety readiness">
+        <span class="risk-dot"></span>
+        <span id="mobileRiskText">Heads Up</span>
+      </button>
+
+      <!-- Desktop District Switcher -->
+      <nav class="desktop-districts" id="desktopDistricts" aria-label="Choose area">
+        <button type="button" class="d-pill active" data-dist="ALL">All Areas</button>
+        <button type="button" class="d-pill" data-dist="Shah Alam">Shah Alam</button>
+        <button type="button" class="d-pill" data-dist="Klang">Klang</button>
+        <button type="button" class="d-pill" data-dist="Hulu Langat">Hulu Langat</button>
+        <button type="button" class="d-pill" data-dist="Gombak">Gombak</button>
+      </nav>
+
+      <!-- Desktop Action Buttons -->
+      <div class="desktop-actions">
+        <button type="button" class="btn btn-coral" id="dAlertBtn"><svg class="ic"><use href="#i-alert"/></svg>Report Alert</button>
+        <button type="button" class="btn" id="dAskBtn"><svg class="ic"><use href="#i-plus"/></svg>Ask for Help</button>
+        <button type="button" class="btn" id="dSafetyBtn"><svg class="ic"><use href="#i-shield"/></svg>Safety &amp; Checklist</button>
+        <button type="button" class="btn btn-teal" id="dTgBtn"><svg class="ic"><use href="#i-send"/></svg>Telegram Bot</button>
+      </div>
+    </header>
+
+    <!-- Desktop Slim Dismissible Prevention Pulse Banner -->
+    <section class="desktop-banner" id="desktopBanner" data-risk="HEADS_UP" aria-label="Area safety pulse">
+      <div class="db-left">
+        <span class="db-badge" id="dbBadge">Heads Up</span>
+        <div class="db-copy">
+          <strong id="dbHeadline">Checking local weather conditions…</strong>
+          <span id="dbAdvice">Keep high-ground parking and drinking water in mind.</span>
+        </div>
+      </div>
+      <div class="db-right">
+        <button type="button" class="btn btn-sm" id="dbChecklistBtn"><svg class="ic"><use href="#i-shield"/></svg>Checklist <span id="dbChkCnt" class="num">0/5</span></button>
+        <button type="button" class="btn btn-sm" id="dbSimBtn"><svg class="ic"><use href="#i-rain"/></svg>Test Weather Alert</button>
+        <button type="button" class="btn btn-sm" id="dbDismissBtn" aria-label="Hide banner" style="padding:0 10px"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+    </section>
+
+    <!-- Main Stage: 4-View Mobile Shell / 60-40 Desktop Split -->
+    <main class="stage">
+      <!-- Map Pane (Mobile Tab 1 / Desktop Left 60%) -->
+      <section class="pane-map" id="paneMap" aria-label="Live community map">
+        <div class="map-top-bar">
+          <div class="map-pills" id="mapLayerBar" role="group" aria-label="Map filter">
+            <button type="button" class="layer-pill active" data-layer="ALL">All</button>
+            <button type="button" class="layer-pill" data-layer="ALERTS"><span class="l-dot" style="background:#EF4444"></span>Alerts</button>
+            <button type="button" class="layer-pill" data-layer="SHELTERS"><span class="l-dot" style="background:#3B82F6"></span>Shelters</button>
+            <button type="button" class="layer-pill" data-layer="SAFE"><span class="l-dot" style="background:#14B8A6"></span>Parking &amp; Water</button>
+          </div>
+        </div>
+
+        <div id="liveMap"></div>
+
+        <div class="map-fabs">
+          <button type="button" class="fab-gps" id="gpsBtn" aria-label="Find near me" title="Center map near me">
+            <svg class="ic"><use href="#i-gps"/></svg>
+          </button>
+          <button type="button" class="fab-report" id="mobileReportFab">
+            <svg class="ic"><use href="#i-alert"/></svg>+ Report
+          </button>
+        </div>
+
+        <div class="map-pick-banner" id="mapPickBanner">
+          <span>Tap the map to drop your pin</span>
+          <button type="button" class="btn btn-sm" id="cancelPickBtn" style="min-height:30px;background:#090D16;border:0">Cancel</button>
+        </div>
+      </section>
+
+      <!-- Side / Feed Pane (Mobile Tabs 2, 3, 4 / Desktop Right 40%) -->
+      <section class="pane-side mobile-hidden" id="paneSide" aria-label="Help and safety feed">
+        <!-- Desktop 5-tab bar -->
+        <div class="desktop-side-tabs" id="desktopSideTabs" role="tablist" aria-label="Help categories">
+          <button type="button" role="tab" class="d-tab" data-dtab="ITEMS" aria-selected="true">Items <span class="pill-cnt num" id="dc-ITEMS">0</span></button>
+          <button type="button" role="tab" class="d-tab" data-dtab="GEAR" aria-selected="false">Gear <span class="pill-cnt num" id="dc-GEAR">0</span></button>
+          <button type="button" role="tab" class="d-tab" data-dtab="VOLUNTEER" aria-selected="false">Helpers <span class="pill-cnt num" id="dc-VOLUNTEER">0</span></button>
+          <button type="button" role="tab" class="d-tab" data-dtab="DROPS" aria-selected="false">Drops <span class="pill-cnt live num" id="dc-DROPS">0</span></button>
+          <button type="button" role="tab" class="d-tab" data-dtab="SAFE" aria-selected="false">Safe <span class="pill-cnt num" id="dc-SAFE">0</span></button>
+        </div>
+
+        <!-- Sticky sub-header (adapts to Help Out / My Drops / Safety) -->
+        <div class="side-sticky-head" id="sideStickyHead">
+          <div class="side-title-row">
+            <h2 class="font-display" id="sideHeading">How You Can Help</h2>
+            <button type="button" class="btn btn-sm" id="sideAskBtn"><svg class="ic" style="width:15px;height:15px"><use href="#i-plus"/></svg>Ask for Help</button>
+          </div>
+          <button type="button" class="shelter-chip" id="shelterFilterChip"></button>
+          <div class="cat-pills" id="mobileCatBar" role="tablist" aria-label="Help categories">
+            <button type="button" role="tab" class="cat-pill" data-cat="ITEMS" aria-selected="true">Items <span class="pill-cnt num" id="mc-ITEMS">0</span></button>
+            <button type="button" role="tab" class="cat-pill" data-cat="GEAR" aria-selected="false">Gear <span class="pill-cnt num" id="mc-GEAR">0</span></button>
+            <button type="button" role="tab" class="cat-pill" data-cat="VOLUNTEER" aria-selected="false">Helpers <span class="pill-cnt num" id="mc-VOLUNTEER">0</span></button>
+          </div>
+          <div class="search-wrap" id="sideSearchWrap">
+            <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="search" id="feedSearch" placeholder="Search water, baby milk, generator, cleanup…" aria-label="Search requests" />
+          </div>
+        </div>
+
+        <div class="side-scroll" id="sideBody">
+          <div class="empty">Loading live neighbourhood updates…</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile 4-Tab Fixed Bottom Navigation Bar (< 900px) -->
+    <nav class="bottom-nav" id="bottomNav" role="tablist" aria-label="App navigation">
+      <button type="button" role="tab" class="bnav-btn" data-mtab="map" aria-selected="true">
+        <svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>
+        <span>Map</span>
+      </button>
+      <button type="button" role="tab" class="bnav-btn" data-mtab="help" aria-selected="false">
+        <svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg>
+        <span>Help Out</span>
+      </button>
+      <button type="button" role="tab" class="bnav-btn" data-mtab="drops" aria-selected="false">
+        <svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg>
+        <span>My Drops</span>
+        <span class="bnav-badge num" id="bnavDropsBadge">0</span>
+      </button>
+      <button type="button" role="tab" class="bnav-btn" data-mtab="safety" aria-selected="false">
+        <svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>
+        <span>Safety</span>
+        <span class="bnav-risk-dot" id="bnavRiskDot" data-risk="HEADS_UP"></span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Sheet 1: Native Map Pin Preview Bottom Sheet -->
+  <dialog id="pinSheet" closedby="any" aria-labelledby="pinSheetTitle">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <div>
+        <div id="pinKicker" style="margin-bottom:6px"></div>
+        <h2 class="font-display" id="pinSheetTitle">—</h2>
+        <p id="pinSheetSub">—</p>
+      </div>
+      <button type="button" class="close-btn" data-close="pinSheet" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="sheet-body" id="pinSheetBody"></div>
+    <div class="sheet-foot" id="pinSheetFoot"></div>
+  </dialog>
+
+  <!-- Sheet 2: "I'll bring this / I'll lend this / I'll join" Sheet with Stepper -->
+  <dialog id="pledgeSheet" closedby="any" aria-labelledby="pledgeTitle">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <form id="pledgeForm" method="dialog" novalidate style="display:flex;flex-direction:column;min-height:0;flex:1">
+      <div class="sheet-head">
+        <div>
+          <h2 class="font-display" id="pledgeTitle">I'll bring this</h2>
+          <p id="pledgeSub">—</p>
+        </div>
+        <button type="button" class="close-btn" data-close="pledgeSheet" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="sheet-body">
+        <input type="hidden" id="pledgeNeedId" />
+        <div class="field">
+          <label for="pledgeName">Your name (or team)</label>
+          <input id="pledgeName" type="text" autocomplete="name" placeholder="e.g. Aiman, Kak Siti, 4x4 Team" />
+        </div>
+        <div class="field">
+          <label for="pledgeQty"><span id="pledgeQtyLbl">How many?</span><span id="pledgeMaxLbl" class="num">—</span></label>
+          <div class="stepper">
+            <button type="button" class="step-btn" id="qtyMinus" aria-label="Decrease quantity">−</button>
+            <input id="pledgeQty" type="number" min="1" inputmode="numeric" value="1" />
+            <button type="button" class="step-btn" id="qtyPlus" aria-label="Increase quantity">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>When can you reach the shelter?</label>
+          <div class="grid-2" id="etaChips">
+            <button type="button" class="chip-opt teal" data-eta="900">15 mins</button>
+            <button type="button" class="chip-opt teal active" data-eta="3600">1 hour</button>
+            <button type="button" class="chip-opt teal" data-eta="7200">2 hours</button>
+            <button type="button" class="chip-opt teal" data-eta="15">15 sec (Demo)</button>
+          </div>
+        </div>
+        <div class="form-err" id="pledgeErr"></div>
+      </div>
+      <div class="sheet-foot">
+        <button type="button" class="btn" data-close="pledgeSheet">Cancel</button>
+        <button type="submit" class="btn btn-coral" id="pledgeSubmit">On my way</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Sheet 3: Waze-Style "+ Report Alert" Sheet -->
+  <dialog id="alertSheet" closedby="any" aria-labelledby="alertSheetTitle">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <form id="alertForm" method="dialog" novalidate style="display:flex;flex-direction:column;min-height:0;flex:1">
+      <div class="sheet-head">
+        <div>
+          <h2 class="font-display" id="alertSheetTitle">Report a Road or Area Alert</h2>
+          <p>Warn neighbours nearby — clears automatically once safe.</p>
+        </div>
+        <button type="button" class="close-btn" data-close="alertSheet" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="sheet-body">
+        <div class="field">
+          <label>What's happening?</label>
+          <div class="grid-2" id="alertTypeGrid">
+            <button type="button" class="chip-opt active" data-atype="FLOOD"><svg class="ic"><use href="#i-waves"/></svg>Flooded Road</button>
+            <button type="button" class="chip-opt" data-atype="WATER_CUT"><svg class="ic"><use href="#i-drop"/></svg>Water Cut</button>
+            <button type="button" class="chip-opt" data-atype="LANDSLIDE"><svg class="ic"><use href="#i-alert"/></svg>Landslide</button>
+            <button type="button" class="chip-opt" data-atype="FALLEN_TREE"><svg class="ic"><use href="#i-tree"/></svg>Fallen Tree</button>
+            <button type="button" class="chip-opt" data-atype="FIRE"><svg class="ic"><use href="#i-flame"/></svg>Fire Hazard</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="alertDist">Area</label>
+          <select id="alertDist">
+            <option value="Shah Alam">Shah Alam</option>
+            <option value="Klang">Klang</option>
+            <option value="Hulu Langat">Hulu Langat</option>
+            <option value="Gombak">Gombak</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="alertTitle">Road or landmark</label>
+          <input id="alertTitle" type="text" placeholder="e.g. Flooded Road: Jalan Sungai Rasau underpass" />
+        </div>
+        <div class="field">
+          <label for="alertDesc">Quick note for drivers or families</label>
+          <textarea id="alertDesc" placeholder="e.g. Knee-deep water on left lane — small cars take main highway."></textarea>
+        </div>
+        <div class="field">
+          <label><span>Pin location</span><span id="pickedLocText" style="color:#5EEAD4">Auto-placed in area</span></label>
+          <button type="button" class="btn" id="pickMapBtn" style="width:100%;border-radius:12px">
+            <svg class="ic"><use href="#i-pin"/></svg>Tap exact spot on map
+          </button>
+        </div>
+        <div class="field">
+          <label for="alertBy">Your name</label>
+          <input id="alertBy" type="text" placeholder="e.g. Hafiz" />
+        </div>
+        <div class="form-err" id="alertErr"></div>
+      </div>
+      <div class="sheet-foot">
+        <button type="button" class="btn" data-close="alertSheet">Cancel</button>
+        <button type="submit" class="btn btn-coral" id="alertSubmit">Drop Alert Pin</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Sheet 4: "+ Ask for Help" Sheet -->
+  <dialog id="askSheet" closedby="any" aria-labelledby="askSheetTitle">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <form id="askForm" method="dialog" novalidate style="display:flex;flex-direction:column;min-height:0;flex:1">
+      <div class="sheet-head">
+        <div>
+          <h2 class="font-display" id="askSheetTitle">Ask Neighbours for Help</h2>
+          <p>Post supplies, gear, or extra hands needed at a shelter.</p>
+        </div>
+        <button type="button" class="close-btn" data-close="askSheet" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="sheet-body">
+        <div class="field">
+          <label>Type of help</label>
+          <div class="grid-3" id="askCatGrid">
+            <button type="button" class="chip-opt active" data-acat="ITEMS" data-unit="packs">Items</button>
+            <button type="button" class="chip-opt" data-acat="GEAR" data-unit="units">Gear</button>
+            <button type="button" class="chip-opt" data-acat="VOLUNTEER" data-unit="people">Helpers</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="askCenter">Shelter</label>
+          <select id="askCenter"></select>
+        </div>
+        <div id="newShelterFields" style="display:none;padding:12px 12px 2px;border-radius:12px;background:var(--bg);border:1px solid var(--border);margin-bottom:14px">
+          <div class="field">
+            <label for="askNewName">New shelter name</label>
+            <input id="askNewName" type="text" placeholder="e.g. Dewan Seksyen 19" />
+          </div>
+          <div class="field">
+            <label for="askNewDist">Area</label>
+            <select id="askNewDist">
+              <option value="Shah Alam">Shah Alam</option>
+              <option value="Klang">Klang</option>
+              <option value="Hulu Langat">Hulu Langat</option>
+              <option value="Gombak">Gombak</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="askItem">What is needed?</label>
+          <input id="askItem" type="text" placeholder="e.g. Baby diapers (M/L), Water Jet, Kitchen Crew" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="askQty">Quantity</label>
+            <input id="askQty" type="number" min="1" value="30" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="askUnit">Unit</label>
+            <input id="askUnit" type="text" value="packs" placeholder="packs / units / people" />
+          </div>
+        </div>
+        <div class="form-err" id="askErr"></div>
+      </div>
+      <div class="sheet-foot">
+        <button type="button" class="btn" data-close="askSheet">Cancel</button>
+        <button type="submit" class="btn btn-coral" id="askSubmit">Post Request</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Sheet 5: Desktop Safety & Checklist Modal -->
+  <dialog id="safetySheet" closedby="any" aria-labelledby="safetySheetTitle">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <div>
+        <h2 class="font-display" id="safetySheetTitle">Safety &amp; Ready-to-Go Checklist</h2>
+        <p>Prepare your family before heavy rain hits — saved on this device.</p>
+      </div>
+      <button type="button" class="close-btn" data-close="safetySheet" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="sheet-body" id="safetyModalBody"></div>
+    <div class="sheet-foot">
+      <button type="button" class="btn btn-green" data-close="safetySheet">Done</button>
+    </div>
+  </dialog>
+
+  <!-- Sheet 6: Desktop Telegram Quick-Connect Modal -->
+  <dialog id="tgSheet" closedby="any" aria-labelledby="tgSheetTitle">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <div>
+        <h2 class="font-display" id="tgSheetTitle">Help via Telegram Bot</h2>
+        <p>Weak mobile signal? Send a short message and the map updates live.</p>
+      </div>
+      <button type="button" class="close-btn" data-close="tgSheet" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="sheet-body" id="tgModalBody"></div>
+    <div class="sheet-foot">
+      <a class="btn btn-teal" href="https://t.me/shahalam_relief_ledger_bot" target="_blank" rel="noopener">Open in Telegram</a>
+      <button type="button" class="btn" data-close="tgSheet">Close</button>
+    </div>
+  </dialog>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const fmt = (n) => Number(n || 0).toLocaleString("en-MY");
+    const svgIc = (name) => `<svg class="ic" aria-hidden="true"><use href="#${name}"/></svg>`;
+    const isDesktop = () => window.matchMedia("(min-width: 900px)").matches;
+
+    const DISTRICT_VIEWS = {
+      "ALL":         { center: [3.105, 101.565], zoom: 11 },
+      "Shah Alam":   { center: [3.085, 101.508], zoom: 13 },
+      "Klang":       { center: [3.058, 101.488], zoom: 12 },
+      "Hulu Langat": { center: [3.171, 101.869], zoom: 13 },
+      "Gombak":      { center: [3.214, 101.742], zoom: 13 }
+    };
+
+    const CHECKLIST_ITEMS = [
+      { id: "car",   text: "Move cars to high-ground or rooftop parking" },
+      { id: "power", text: "Charge phones, medical gear & power banks to 100%" },
+      { id: "bag",   text: "Pack family go-bag (IC, medicine, baby essentials)" },
+      { id: "water", text: "Store 3 days of clean drinking water at home" },
+      { id: "neigh", text: "Check in on elderly neighbours nearby" }
+    ];
+
+    const TG_COMMANDS = [
+      { cmd: "/report flood Jalan Sungai Rasau", desc: "Drop a live flood, landslide, water_cut, fire, or tree pin onto the map." },
+      { cmd: "/needs", desc: "See open requests at nearby shelters." },
+      { cmd: "/claim 10 water seksyen7", desc: "Let neighbours know you're bringing supplies so nobody double-buys." },
+      { cmd: "/deliver 1", desc: "Confirm you've dropped off your items at the shelter." }
+    ];
+
+    const HELP_META = {
+      ITEMS:     { verb: "brought", cta: "I'll bring this", sheetTitle: "I'll bring this",     qtyLbl: "How many can you bring?" },
+      GEAR:      { verb: "lent",    cta: "I'll lend this",  sheetTitle: "I'll lend this gear", qtyLbl: "How many can you lend?" },
+      VOLUNTEER: { verb: "joined",  cta: "I'll join",       sheetTitle: "I'll join this team", qtyLbl: "How many people joining?" }
+    };
+
+    const RISK_INFO = {
+      CALM:     { label: "All Clear", rank: 1 },
+      HEADS_UP: { label: "Heads Up",  rank: 2 },
+      ACT_NOW:  { label: "Act Now",   rank: 3 }
+    };
+
+    const state = {
+      district: "ALL",
+      mapLayer: "ALL",
+      mobileTab: "map",     // map | help | drops | safety
+      helpCategory: "ITEMS",// ITEMS | GEAR | VOLUNTEER
+      desktopTab: "ITEMS",  // ITEMS | GEAR | VOLUNTEER | DROPS | SAFE
+      shelterFilterId: null,
+      search: "",
+      centers: [],
+      alerts: [],
+      claims: [],
+      events: [],
+      areaRisks: [],
+      safeZones: [],
+      needIndex: {},
+      selectedEta: 3600,
+      selectedAlertType: "FLOOD",
+      selectedAskCat: "ITEMS",
+      pickedCoords: null,
+      pickingOnMap: false,
+      map: null,
+      pinsLayer: null,
+      userMarker: null,
+      lastToast: "",
+      lastToastAt: 0
+    };
+
+    /* ---------- Light-Dismiss Fallback for <dialog closedby="any"> ---------- */
+    document.querySelectorAll("dialog").forEach((dlg) => {
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        dlg.addEventListener("click", (e) => {
+          if (e.target !== dlg) return;
+          const r = dlg.getBoundingClientRect();
+          const inside = r.top <= e.clientY && e.clientY <= r.bottom && r.left <= e.clientX && e.clientX <= r.right;
+          if (!inside) dlg.close();
+        });
+      }
+    });
+    document.addEventListener("click", (e) => {
+      const c = e.target.closest("[data-close]");
+      if (c) $(c.dataset.close).close();
+    });
+
+    /* ---------- Friendly Toasts ---------- */
+    function showToast(msg, isWarn) {
+      if (!msg) return;
+      const now = Date.now();
+      if (msg === state.lastToast && now - state.lastToastAt < 2000) return;
+      state.lastToast = msg;
+      state.lastToastAt = now;
+
+      const card = document.createElement("div");
+      card.className = "toast-card" + (isWarn ? " warn" : "");
+      card.innerHTML = `${svgIc(isWarn ? "i-alert" : "i-heart")}<span>${esc(msg)}</span>`;
+      $("toastStack").appendChild(card);
+      setTimeout(() => {
+        card.style.opacity = "0";
+        card.style.transition = "opacity 0.25s";
+        setTimeout(() => card.remove(), 260);
+      }, 4200);
+    }
+
+    /* ---------- Time & Helpers ---------- */
+    function matchesDistrict(d) {
+      if (state.district === "ALL") return true;
+      return String(d || "").toLowerCase() === state.district.toLowerCase();
+    }
+    function secsLeft(iso) { return Math.floor((new Date(iso).getTime() - Date.now()) / 1000); }
+    function fmtEtaLeft(s) {
+      if (s <= 0) return "Returning to open list…";
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      if (h > 0) return `On the way · ${h}h ${String(m).padStart(2, "0")}m left`;
+      if (m > 0) return `On the way · ${m}m ${String(sec).padStart(2, "0")}s left`;
+      return `On the way · ${sec}s left`;
+    }
+    function fmtAgo(iso) {
+      const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+      if (s < 20) return "just now";
+      if (s < 60) return `${s}s ago`;
+      if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+      return `${Math.floor(s / 3600)}h ago`;
+    }
+    function wazeURL(lat, lng) { return `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`; }
+    function gmapsURL(lat, lng) { return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`; }
+    function alertIcon(t) {
+      return ({ FLOOD: "i-waves", WATER_CUT: "i-drop", FALLEN_TREE: "i-tree", FIRE: "i-flame" }[t]) || "i-alert";
+    }
+    function alertLabel(t) {
+      return ({ FLOOD: "Flooded Road", WATER_CUT: "Water Cut", LANDSLIDE: "Landslide", FALLEN_TREE: "Fallen Tree", FIRE: "Fire Hazard" }[t]) || "Alert";
+    }
+    function safeVisual(z) {
+      if (z === "HIGH_GROUND_PARKING") return { ico: "P", label: "High-Ground Parking" };
+      if (z === "FREE_WATER_TANKER") return { ico: svgIc("i-drop"), label: "Free Water Tanker" };
+      return { ico: svgIc("i-bolt"), label: "Charging Hub" };
+    }
+
+    /* ---------- Checklist Storage & HTML Builder ---------- */
+    function loadChecklist() {
+      try { return JSON.parse(localStorage.getItem("myrelief-checklist") || "{}"); }
+      catch { return {}; }
+    }
+    function checklistStats() {
+      const saved = loadChecklist();
+      const done = CHECKLIST_ITEMS.filter((i) => !!saved[i.id]).length;
+      return { saved, done, total: CHECKLIST_ITEMS.length };
+    }
+    function checklistHTML() {
+      const { saved, done, total } = checklistStats();
+      const pct = Math.round((done / total) * 100);
+      return `
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+            <strong class="font-display" style="font-size:0.95rem">Ready-to-Go Checklist</strong>
+            <span class="still-pill ${done === total ? "done" : ""} num">${done} of ${total} ready</span>
+          </div>
+          <div class="prog-bar" style="margin:0 0 12px"><div class="p-done" style="width:${pct}%"></div></div>
+          ${CHECKLIST_ITEMS.map((it) => {
+            const on = !!saved[it.id];
+            return `<label class="chk-item ${on ? "done" : ""}">
+              <input type="checkbox" data-chk="${it.id}" ${on ? "checked" : ""} />
+              <span>${esc(it.text)}</span>
+            </label>`;
+          }).join("")}
+        </div>`;
+    }
+    function telegramCardHTML() {
+      return `
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+            <strong class="font-display" style="font-size:0.95rem">Telegram Quick-Connect</strong>
+            <a class="btn btn-teal btn-sm" href="https://t.me/shahalam_relief_ledger_bot" target="_blank" rel="noopener">Open Bot</a>
+          </div>
+          <p style="margin:0 0 8px;font-size:0.78rem;color:var(--text-2)">Tap any message below to copy and send to our bot on weak mobile signal.</p>
+          ${TG_COMMANDS.map((c) => `
+            <div class="tg-row">
+              <div class="tg-top">
+                <span class="tg-cmd">${esc(c.cmd)}</span>
+                <button type="button" class="btn btn-sm" data-copy="${esc(c.cmd)}">Copy</button>
+              </div>
+              <div class="tg-hint">${esc(c.desc)}</div>
+            </div>`).join("")}
+        </div>`;
+    }
+
+    document.addEventListener("change", (e) => {
+      const chk = e.target.closest("input[data-chk]");
+      if (!chk) return;
+      const saved = loadChecklist();
+      saved[chk.dataset.chk] = chk.checked;
+      localStorage.setItem("myrelief-checklist", JSON.stringify(saved));
+      syncRiskIndicators();
+      if ($("safetySheet").open) $("safetyModalBody").innerHTML = checklistHTML();
+      if (!isDesktop() && state.mobileTab === "safety") renderSidePanel();
+    });
+
+    document.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-copy]");
+      if (!btn) return;
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy);
+        const prev = btn.textContent;
+        btn.textContent = "Copied ✓";
+        setTimeout(() => (btn.textContent = prev), 1400);
+      } catch {
+        showToast(btn.dataset.copy, false);
+      }
+    });
+
+    /* ---------- Sync Risk Indicators (Mobile Header Pill + Bottom Dot + Desktop Banner) ---------- */
+    function primaryAreaRisk() {
+      if (!state.areaRisks.length) return null;
+      if (state.district !== "ALL") {
+        const hit = state.areaRisks.find((r) => r.district.toLowerCase() === state.district.toLowerCase());
+        if (hit) return hit;
+      }
+      return [...state.areaRisks].sort((a, b) => (RISK_INFO[b.risk_level]?.rank || 0) - (RISK_INFO[a.risk_level]?.rank || 0))[0];
+    }
+
+    function syncRiskIndicators() {
+      const { done, total } = checklistStats();
+      $("dbChkCnt").textContent = `${done}/${total}`;
+
+      const risk = primaryAreaRisk();
+      if (!risk) return;
+      const info = RISK_INFO[risk.risk_level] || RISK_INFO.CALM;
+
+      $("mobileRiskBtn").dataset.risk = risk.risk_level;
+      $("mobileRiskText").textContent = info.label;
+      $("bnavRiskDot").dataset.risk = risk.risk_level;
+
+      $("desktopBanner").dataset.risk = risk.risk_level;
+      $("dbBadge").textContent = `${info.label} · ${risk.district}`;
+      $("dbHeadline").textContent = risk.headline;
+      $("dbAdvice").textContent = risk.advice;
+    }
+
+    async function runWeatherSim() {
+      const dist = state.district === "ALL" ? "Shah Alam" : state.district;
+      const res = await fetch("/prevention/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ district: dist })
+      });
+      if (res.ok) await refreshAll();
+    }
+    $("dbSimBtn").addEventListener("click", runWeatherSim);
+    $("dbDismissBtn").addEventListener("click", () => $("desktopBanner").classList.add("dismissed"));
+
+    /* ---------- Leaflet Interactive Map & Native Pin Preview Bottom Sheet ---------- */
+    function initMap() {
+      state.map = L.map("liveMap", { zoomControl: false }).setView([3.095, 101.535], 11);
+      L.control.zoom({ position: "bottomleft" }).addTo(state.map);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap",
+        maxZoom: 19
+      }).addTo(state.map);
+      state.pinsLayer = L.layerGroup().addTo(state.map);
+
+      state.map.on("click", (e) => {
+        if (!state.pickingOnMap) return;
+        state.pickingOnMap = false;
+        $("mapPickBanner").classList.remove("active");
+        state.pickedCoords = { lat: Number(e.latlng.lat.toFixed(5)), lng: Number(e.latlng.lng.toFixed(5)) };
+        $("pickedLocText").textContent = `Pinned (${state.pickedCoords.lat}, ${state.pickedCoords.lng})`;
+        $("alertSheet").showModal();
+      });
+    }
+
+    function openPinSheet(kind, obj) {
+      const kicker = $("pinKicker");
+      const title = $("pinSheetTitle");
+      const sub = $("pinSheetSub");
+      const body = $("pinSheetBody");
+      const foot = $("pinSheetFoot");
+
+      if (kind === "ALERT") {
+        const danger = obj.severity === "DANGER";
+        kicker.innerHTML = `<span class="still-pill" style="background:${danger ? "var(--red-soft)" : "var(--amber-soft)"};color:${danger ? "#FCA5A5" : "#FCD34D"}">${esc(alertLabel(obj.alert_type))} · ${esc(obj.district)}</span>`;
+        title.textContent = obj.title;
+        sub.textContent = `Shared by ${obj.reported_by} · ${fmtAgo(obj.created_at)} · ${obj.confirmations} confirmed`;
+        body.innerHTML = `
+          ${obj.description ? `<p style="margin:0 0 14px;color:var(--text-2);font-size:0.88rem">${esc(obj.description)}</p>` : ""}
+          <div class="nav-pair" style="margin-bottom:8px">
+            <a class="btn" href="${wazeURL(obj.latitude, obj.longitude)}" target="_blank" rel="noopener">${svgIc("i-nav")}Open in Waze</a>
+            <a class="btn" href="${gmapsURL(obj.latitude, obj.longitude)}" target="_blank" rel="noopener">${svgIc("i-pin")}Google Maps</a>
+          </div>`;
+        foot.innerHTML = `
+          <button type="button" class="btn" id="pinConfirmBtn">Still happening (+1)</button>
+          <button type="button" class="btn btn-green" id="pinClearBtn">Road cleared ✓</button>`;
+        $("pinConfirmBtn").onclick = async () => {
+          $("pinConfirmBtn").disabled = true;
+          const r = await fetch(`/alerts/${obj.id}/confirm`, { method: "POST" });
+          if (r.ok) { $("pinSheet").close(); await refreshAll(); }
+        };
+        $("pinClearBtn").onclick = async () => {
+          $("pinClearBtn").disabled = true;
+          const r = await fetch(`/alerts/${obj.id}/clear`, { method: "POST" });
+          if (r.ok) { $("pinSheet").close(); await refreshAll(); }
+        };
+      } else if (kind === "SHELTER") {
+        const openBeds = Math.max(0, (obj.bed_capacity || 0) - (obj.evacuee_count || 0));
+        const occPct = obj.bed_capacity ? Math.min(100, Math.round((obj.evacuee_count / obj.bed_capacity) * 100)) : 0;
+        const openReqs = (obj.needs || []).filter((n) => n.quantity_remaining > 0);
+        kicker.innerHTML = `<span class="still-pill" style="background:var(--blue-soft);color:#93C5FD">Relief Shelter · ${esc(obj.district || obj.area)}</span>`;
+        title.textContent = obj.name;
+        sub.textContent = `${fmt(openBeds)} open beds available (${fmt(obj.evacuee_count)} of ${fmt(obj.bed_capacity)} sheltered)`;
+        body.innerHTML = `
+          <div class="prog-bar" style="margin:0 0 12px"><div class="p-done" style="width:${occPct}%;background:var(--teal)"></div></div>
+          <p style="margin:0 0 12px;font-size:0.84rem;color:var(--text-2)">
+            ${openReqs.length ? `${openReqs.length} open request${openReqs.length === 1 ? "" : "s"} right now: ${openReqs.slice(0, 3).map((n) => esc(n.item)).join(", ")}${openReqs.length > 3 ? "…" : ""}` : "All current requests are covered."}
+          </p>
+          <div class="nav-pair">
+            <a class="btn" href="${wazeURL(obj.latitude, obj.longitude)}" target="_blank" rel="noopener">${svgIc("i-nav")}Waze</a>
+            <a class="btn" href="${gmapsURL(obj.latitude, obj.longitude)}" target="_blank" rel="noopener">${svgIc("i-pin")}Google Maps</a>
+          </div>`;
+        foot.innerHTML = `
+          <button type="button" class="btn btn-coral" id="pinSeeNeedsBtn">See what they need</button>`;
+        $("pinSeeNeedsBtn").onclick = () => {
+          state.shelterFilterId = obj.id;
+          $("pinSheet").close();
+          if (isDesktop()) {
+            state.desktopTab = "ITEMS";
+            syncDesktopTabs();
+            renderSidePanel();
+          } else {
+            state.helpCategory = "ITEMS";
+            switchMobileTab("help");
+          }
+        };
+      } else {
+        const vis = safeVisual(obj.zone_type);
+        kicker.innerHTML = `<span class="still-pill" style="background:var(--teal-soft);color:#5EEAD4">${esc(vis.label)} · ${esc(obj.district)}</span>`;
+        title.textContent = obj.name;
+        sub.textContent = obj.address;
+        body.innerHTML = `<p style="margin:0 0 8px;color:var(--text-2);font-size:0.88rem">${esc(obj.notes || "Safe neighbourhood spot ready for families.")}</p>`;
+        foot.innerHTML = `
+          <a class="btn btn-teal" href="${wazeURL(obj.latitude, obj.longitude)}" target="_blank" rel="noopener">${svgIc("i-nav")}Navigate (Waze)</a>
+          <a class="btn" href="${gmapsURL(obj.latitude, obj.longitude)}" target="_blank" rel="noopener">${svgIc("i-pin")}Google Maps</a>`;
+      }
+
+      $("pinSheet").showModal();
+    }
+
+    function renderMapPins() {
+      if (!state.map || !state.pinsLayer) return;
+      state.pinsLayer.clearLayers();
+      const layer = state.mapLayer;
+
+      if (layer === "ALL" || layer === "SAFE") {
+        state.safeZones.filter((z) => matchesDistrict(z.district)).forEach((z) => {
+          const vis = safeVisual(z.zone_type);
+          const icon = L.divIcon({
+            className: "",
+            html: `<div class="pin-safe">${vis.ico}</div>`,
+            iconSize: [36, 36], iconAnchor: [18, 18]
+          });
+          L.marker([z.latitude, z.longitude], { icon }).on("click", () => openPinSheet("SAFE", z)).addTo(state.pinsLayer);
+        });
+      }
+
+      if (layer === "ALL" || layer === "SHELTERS") {
+        state.centers.filter((c) => matchesDistrict(c.district || c.area)).forEach((c) => {
+          if (c.latitude == null || c.longitude == null) return;
+          const openBeds = Math.max(0, (c.bed_capacity || 0) - (c.evacuee_count || 0));
+          const openNeeds = (c.needs || []).filter((n) => n.quantity_remaining > 0).length;
+          const urgent = openNeeds >= 3 || openBeds < 100;
+          const icon = L.divIcon({
+            className: "",
+            html: `<div class="pin-shelter ${urgent ? "urgent" : ""}">
+                     <span class="pin-shelter-ico">${svgIc("i-home")}</span>
+                     <span class="num">${openBeds} beds</span>
+                   </div>`,
+            iconSize: [98, 34], iconAnchor: [49, 17]
+          });
+          L.marker([c.latitude, c.longitude], { icon }).on("click", () => openPinSheet("SHELTER", c)).addTo(state.pinsLayer);
+        });
+      }
+
+      if (layer === "ALL" || layer === "ALERTS") {
+        state.alerts.filter((a) => matchesDistrict(a.district)).forEach((a) => {
+          const isDanger = a.severity === "DANGER";
+          const icon = L.divIcon({
+            className: "",
+            html: `<div class="pin-alert ${isDanger ? "danger" : "watch"}">
+                     ${svgIc(alertIcon(a.alert_type))}
+                     <span class="pin-cnt num">+${a.confirmations}</span>
+                   </div>`,
+            iconSize: [40, 40], iconAnchor: [20, 20]
+          });
+          L.marker([a.latitude, a.longitude], { icon }).on("click", () => openPinSheet("ALERT", a)).addTo(state.pinsLayer);
+        });
+      }
+    }
+
+    /* ---------- GPS "Near Me" Button ---------- */
+    $("gpsBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        showToast("Location isn't available in this browser — use the area picker above.", true);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          if (state.userMarker && state.map) state.map.removeLayer(state.userMarker);
+          const uIcon = L.divIcon({ className: "", html: `<div class="pin-user"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] });
+          state.userMarker = L.marker([latitude, longitude], { icon: uIcon }).addTo(state.map);
+          state.map.flyTo([latitude, longitude], 14, { duration: 0.7 });
+          showToast("Centered map near your location", false);
+        },
+        () => {
+          showToast("Location access needs HTTPS or permission — pick your area at the top.", true);
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    });
+
+    /* ---------- Shared Renderers (Help Out, My Drops, Safe Spots, Safety Hub) ---------- */
+    function renderNeedsFeed(category) {
+      const meta = HELP_META[category] || HELP_META.ITEMS;
+      const q = state.search.trim().toLowerCase();
+      const items = [];
+      state.centers.forEach((c) => {
+        const dist = c.district || c.area;
+        if (!matchesDistrict(dist)) return;
+        if (state.shelterFilterId && c.id !== state.shelterFilterId) return;
+        (c.needs || []).forEach((n) => {
+          const cat = HELP_META[n.category] ? n.category : "ITEMS";
+          if (cat !== category) return;
+          if (q && !n.item.toLowerCase().includes(q) && !c.name.toLowerCase().includes(q) && !dist.toLowerCase().includes(q)) return;
+          items.push({ center: c, need: n, unit: n.unit_label || "units" });
+        });
+      });
+      items.sort((a, b) => (b.need.quantity_remaining > 0) - (a.need.quantity_remaining > 0));
+
+      if (!items.length) {
+        return `<div class="empty">${svgIc("i-heart")}<div>Nothing open here right now — try another category or area.</div></div>`;
+      }
+
+      return items.map(({ center, need, unit }) => {
+        const donePct = Math.min(100, (need.quantity_delivered / need.quantity_needed) * 100);
+        const wayPct = Math.min(100 - donePct, (need.quantity_claimed / need.quantity_needed) * 100);
+        const covered = need.quantity_remaining <= 0;
+        const pill = covered
+          ? (need.quantity_claimed > 0 ? "All on the way" : "Covered ✓")
+          : `${fmt(need.quantity_remaining)} ${unit} needed`;
+        const onWay = need.quantity_claimed > 0 ? ` · ${fmt(need.quantity_claimed)} on the way` : "";
+        return `
+          <article class="card">
+            <div class="need-head">
+              <div style="min-width:0">
+                <h3 class="need-title">${esc(need.item)}</h3>
+                <button type="button" class="need-loc" data-fly="${center.id}">
+                  ${svgIc("i-pin")}<span>${esc(center.name)} · ${esc(center.district || center.area)}</span>
+                </button>
+              </div>
+              <button type="button" class="share-btn" data-share="${need.need_id}" aria-label="Share request" title="Share on WhatsApp">
+                ${svgIc("i-share")}
+              </button>
+            </div>
+            <div class="need-badge-row">
+              <span class="still-pill num ${covered ? "done" : ""}">${esc(pill)}</span>
+              <span class="need-sub num">${fmt(need.quantity_delivered)} of ${fmt(need.quantity_needed)} ${esc(unit)} ${meta.verb}${esc(onWay)}</span>
+            </div>
+            <div class="prog-bar">
+              <div class="p-done" style="width:${donePct}%"></div>
+              <div class="p-way" style="width:${wayPct}%"></div>
+            </div>
+            <button type="button" class="btn ${covered ? "" : "btn-coral"} card-cta" data-pledge="${need.need_id}" ${covered ? "disabled" : ""}>
+              ${covered ? "Covered for now" : meta.cta}
+            </button>
+          </article>`;
+      }).join("");
+    }
+
+    function renderDropsFeed() {
+      const active = state.claims
+        .filter((cl) => cl.status === "CLAIMED" && matchesDistrict(cl.district))
+        .sort((a, b) => new Date(a.expires_at) - new Date(b.expires_at));
+
+      let html = "";
+      if (!active.length) {
+        html += `<div class="empty">${svgIc("i-bag")}<div>No active drops right now.<br/>Tap <b>Help Out</b> to bring items, lend gear, or join a crew.</div></div>`;
+      } else {
+        html += active.map((d) => {
+          const left = secsLeft(d.expires_at);
+          const total = Math.max(1, (new Date(d.expires_at) - new Date(d.created_at)) / 1000);
+          const pct = Math.max(0, Math.min(100, (left / total) * 100));
+          const unit = d.unit_label || "units";
+          return `
+            <article class="card drop-card">
+              <div class="need-head">
+                <div>
+                  <h3 class="need-title num">${fmt(d.quantity)} ${esc(unit)} · ${esc(d.item)}</h3>
+                  <div class="need-loc" style="cursor:default">Heading to ${esc(d.center_name)}</div>
+                </div>
+                <span class="still-pill" style="background:rgba(255,255,255,0.08);color:var(--text-2)">${esc(d.volunteer_name)}</span>
+              </div>
+              <div class="drop-timer-wrap" data-expires="${esc(d.expires_at)}" data-total="${total}">
+                <div class="drop-timer"><span class="t-lbl num">${fmtEtaLeft(left)}</span></div>
+                <div class="drop-bar"><i style="width:${pct}%"></i></div>
+              </div>
+              <div class="drop-btns">
+                <button type="button" class="btn btn-green" data-dropoff="${d.id}">Dropped off ✓</button>
+                <button type="button" class="btn btn-rel" data-release="${d.id}">Can't make it</button>
+              </div>
+            </article>`;
+        }).join("");
+      }
+
+      const recent = (state.events || []).slice(0, 10);
+      if (recent.length) {
+        html += `<div class="section-kicker"><span>Recent Neighbourhood Drops</span></div><div class="card" style="padding:4px 14px">`;
+        html += recent.map((ev) => {
+          const who = (!ev.actor || ["seed", "coordinator", "expiry_worker"].includes(ev.actor)) ? "Shelter team" : ev.actor;
+          let txt = "";
+          if (ev.event_type === "DELIVERED") txt = `<b>${esc(who)}</b> dropped off <b>${fmt(ev.quantity)} ${esc(ev.item)}</b> at ${esc(ev.center_name)} ✓`;
+          else if (ev.event_type === "CLAIMED") txt = `<b>${esc(who)}</b> is on the way with <b>${fmt(ev.quantity)} ${esc(ev.item)}</b> to ${esc(ev.center_name)}`;
+          else if (ev.event_type === "EXPIRED" || ev.event_type === "CANCELLED") txt = `<b>${fmt(ev.quantity)} ${esc(ev.item)}</b> returned to the open list at ${esc(ev.center_name)}`;
+          else txt = `<b>${esc(ev.center_name)}</b> asked for <b>${fmt(ev.quantity)} ${esc(ev.item)}</b>`;
+          return `<div class="activity-row"><span class="act-dot"></span><div>${txt} <span style="color:var(--text-3)">· ${fmtAgo(ev.created_at)}</span></div></div>`;
+        }).join("");
+        html += `</div>`;
+      }
+      return html;
+    }
+
+    function renderSafeZonesCards() {
+      const zones = state.safeZones.filter((z) => matchesDistrict(z.district));
+      if (!zones.length) {
+        return `<div class="empty">${svgIc("i-shield")}<div>No safe spots listed in this area yet.</div></div>`;
+      }
+      return zones.map((z) => {
+        const vis = safeVisual(z.zone_type);
+        return `
+          <article class="card">
+            <div class="safe-card-head">
+              <div class="safe-ico">${vis.ico}</div>
+              <div style="min-width:0">
+                <span style="font-size:0.72rem;font-weight:700;color:#5EEAD4">${esc(vis.label)} · ${esc(z.district)}</span>
+                <h3 class="need-title" style="margin-top:2px">${esc(z.name)}</h3>
+                <p style="margin:3px 0 0;font-size:0.78rem;color:var(--text-2)">${esc(z.notes || z.address)}</p>
+              </div>
+            </div>
+            <div class="nav-pair">
+              <a class="btn btn-teal" href="${wazeURL(z.latitude, z.longitude)}" target="_blank" rel="noopener">${svgIc("i-nav")}Navigate (Waze)</a>
+              <a class="btn" href="${gmapsURL(z.latitude, z.longitude)}" target="_blank" rel="noopener">${svgIc("i-pin")}Google Maps</a>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    function renderSafetyHub() {
+      const risks = state.areaRisks.filter((r) => matchesDistrict(r.district));
+      const riskCards = risks.map((r) => {
+        const info = RISK_INFO[r.risk_level] || RISK_INFO.CALM;
+        return `
+          <article class="card risk-card" data-risk="${r.risk_level}">
+            <span class="risk-tag">${esc(info.label)} · ${esc(r.district)}</span>
+            <h3 class="need-title" style="margin-bottom:4px">${esc(r.headline)}</h3>
+            <p style="margin:0;font-size:0.82rem;color:var(--text-2)">${esc(r.advice)}</p>
+          </article>`;
+      }).join("");
+
+      return `
+        <div class="section-kicker">
+          <span>Area Weather Readiness</span>
+          <button type="button" class="btn btn-sm" id="mobileSimBtn">${svgIc("i-rain")}Test Weather Alert</button>
+        </div>
+        ${riskCards || `<div class="card">No weather alerts right now.</div>`}
+        <div class="section-kicker"><span>Safe High-Ground Parking &amp; Water</span></div>
+        ${renderSafeZonesCards()}
+        <div class="section-kicker"><span>Before Heavy Rain Hits</span></div>
+        ${checklistHTML()}
+        <div class="section-kicker"><span>Field Reporting</span></div>
+        ${telegramCardHTML()}`;
+    }
+
+    function renderSidePanel() {
+      // Rebuild needIndex & counts
+      state.needIndex = {};
+      const counts = { ITEMS: 0, GEAR: 0, VOLUNTEER: 0 };
+      state.centers.forEach((c) => {
+        const dist = c.district || c.area;
+        const inDist = matchesDistrict(dist);
+        const inShelter = !state.shelterFilterId || c.id === state.shelterFilterId;
+        (c.needs || []).forEach((n) => {
+          const cat = HELP_META[n.category] ? n.category : "ITEMS";
+          state.needIndex[n.need_id] = { center: c, need: n, cat, unit: n.unit_label || "units" };
+          if (inDist && inShelter && n.quantity_remaining > 0) counts[cat]++;
+        });
+      });
+
+      const activeDropsCount = state.claims.filter((cl) => cl.status === "CLAIMED" && matchesDistrict(cl.district)).length;
+      const safeCount = state.safeZones.filter((z) => matchesDistrict(z.district)).length;
+
+      ["ITEMS", "GEAR", "VOLUNTEER"].forEach((k) => {
+        $("mc-" + k).textContent = counts[k];
+        $("dc-" + k).textContent = counts[k];
+      });
+      $("dc-DROPS").textContent = activeDropsCount;
+      $("dc-SAFE").textContent = safeCount;
+      $("bnavDropsBadge").textContent = activeDropsCount;
+      $("bnavDropsBadge").classList.toggle("show", activeDropsCount > 0);
+
+      // Shelter filter chip
+      const chip = $("shelterFilterChip");
+      if (state.shelterFilterId) {
+        const sc = state.centers.find((c) => c.id === state.shelterFilterId);
+        if (sc) {
+          chip.textContent = `Showing: ${sc.name} ×`;
+          chip.classList.add("show");
+        } else {
+          state.shelterFilterId = null;
+          chip.classList.remove("show");
+        }
+      } else {
+        chip.classList.remove("show");
+      }
+
+      const desktop = isDesktop();
+      const head = $("sideStickyHead");
+      const heading = $("sideHeading");
+      const askBtn = $("sideAskBtn");
+      const searchWrap = $("sideSearchWrap");
+      const body = $("sideBody");
+
+      if (desktop) {
+        head.style.display = "flex";
+        const isNeedsTab = ["ITEMS", "GEAR", "VOLUNTEER"].includes(state.desktopTab);
+        heading.textContent = state.desktopTab === "DROPS" ? "My Active Drops" : (state.desktopTab === "SAFE" ? "Safe Parking & Water" : "How You Can Help");
+        askBtn.style.display = isNeedsTab ? "inline-flex" : "none";
+        searchWrap.style.display = isNeedsTab ? "block" : "none";
+        if (isNeedsTab) body.innerHTML = renderNeedsFeed(state.desktopTab);
+        else if (state.desktopTab === "DROPS") body.innerHTML = renderDropsFeed();
+        else body.innerHTML = renderSafeZonesCards();
+      } else {
+        if (state.mobileTab === "help") {
+          head.style.display = "flex";
+          heading.textContent = "How You Can Help";
+          askBtn.style.display = "inline-flex";
+          $("mobileCatBar").style.display = "flex";
+          searchWrap.style.display = "block";
+          body.innerHTML = renderNeedsFeed(state.helpCategory);
+        } else if (state.mobileTab === "drops") {
+          head.style.display = "flex";
+          heading.textContent = "My Active Drops";
+          askBtn.style.display = "none";
+          $("mobileCatBar").style.display = "none";
+          searchWrap.style.display = "none";
+          body.innerHTML = renderDropsFeed();
+        } else if (state.mobileTab === "safety") {
+          head.style.display = "flex";
+          heading.textContent = "Safety & Prevention";
+          askBtn.style.display = "none";
+          $("mobileCatBar").style.display = "none";
+          searchWrap.style.display = "none";
+          body.innerHTML = renderSafetyHub();
+          const simBtn = $("mobileSimBtn");
+          if (simBtn) simBtn.onclick = runWeatherSim;
+        }
+      }
+    }
+
+    /* ---------- Navigation & View Switching ---------- */
+    function switchMobileTab(tab) {
+      state.mobileTab = tab;
+      $("bottomNav").querySelectorAll(".bnav-btn").forEach((b) => {
+        b.setAttribute("aria-selected", b.dataset.mtab === tab ? "true" : "false");
+      });
+      const showMap = tab === "map";
+      $("paneMap").classList.toggle("mobile-hidden", !showMap);
+      $("paneSide").classList.toggle("mobile-hidden", showMap);
+
+      if (showMap) {
+        requestAnimationFrame(() => {
+          if (state.map) state.map.invalidateSize();
+        });
+      } else {
+        renderSidePanel();
+        $("sideBody").scrollTop = 0;
+      }
+    }
+
+    $("bottomNav").addEventListener("click", (e) => {
+      const b = e.target.closest(".bnav-btn[data-mtab]");
+      if (b) switchMobileTab(b.dataset.mtab);
+    });
+    $("mobileRiskBtn").addEventListener("click", () => switchMobileTab("safety"));
+
+    $("mobileCatBar").addEventListener("click", (e) => {
+      const b = e.target.closest(".cat-pill[data-cat]");
+      if (!b) return;
+      state.helpCategory = b.dataset.cat;
+      $("mobileCatBar").querySelectorAll(".cat-pill").forEach((x) => x.setAttribute("aria-selected", x === b ? "true" : "false"));
+      renderSidePanel();
+    });
+
+    function syncDesktopTabs() {
+      $("desktopSideTabs").querySelectorAll(".d-tab").forEach((t) => {
+        t.setAttribute("aria-selected", t.dataset.dtab === state.desktopTab ? "true" : "false");
+      });
+    }
+    $("desktopSideTabs").addEventListener("click", (e) => {
+      const b = e.target.closest(".d-tab[data-dtab]");
+      if (!b) return;
+      state.desktopTab = b.dataset.dtab;
+      syncDesktopTabs();
+      renderSidePanel();
+    });
+
+    function setDistrict(dist) {
+      state.district = dist;
+      state.shelterFilterId = null;
+      $("mobileDistrictSelect").value = dist;
+      $("desktopDistricts").querySelectorAll(".d-pill").forEach((b) => b.classList.toggle("active", b.dataset.dist === dist));
+      const v = DISTRICT_VIEWS[dist] || DISTRICT_VIEWS.ALL;
+      if (state.map) state.map.flyTo(v.center, v.zoom, { duration: 0.7 });
+      syncRiskIndicators();
+      renderMapPins();
+      renderSidePanel();
+    }
+    $("mobileDistrictSelect").addEventListener("change", (e) => setDistrict(e.target.value));
+    $("desktopDistricts").addEventListener("click", (e) => {
+      const b = e.target.closest(".d-pill[data-dist]");
+      if (b) setDistrict(b.dataset.dist);
+    });
+
+    $("mapLayerBar").addEventListener("click", (e) => {
+      const b = e.target.closest(".layer-pill[data-layer]");
+      if (!b) return;
+      state.mapLayer = b.dataset.layer;
+      $("mapLayerBar").querySelectorAll(".layer-pill").forEach((x) => x.classList.toggle("active", x === b));
+      renderMapPins();
+    });
+
+    $("shelterFilterChip").addEventListener("click", () => {
+      state.shelterFilterId = null;
+      renderSidePanel();
+    });
+    $("feedSearch").addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderSidePanel();
+    });
+
+    /* ---------- Side Body Delegated Actions (Pledge, Share, Fly, Drop-Off, Release) ---------- */
+    const dropRetryKeys = {};
+    $("sideBody").addEventListener("click", async (e) => {
+      const fly = e.target.closest("button[data-fly]");
+      if (fly) {
+        const c = state.centers.find((x) => x.id === Number(fly.dataset.fly));
+        if (c && c.latitude != null) {
+          if (!isDesktop()) switchMobileTab("map");
+          requestAnimationFrame(() => {
+            if (state.map) {
+              state.map.invalidateSize();
+              state.map.flyTo([c.latitude, c.longitude], 15, { duration: 0.65 });
+            }
+          });
+        }
+        return;
+      }
+
+      const share = e.target.closest("button[data-share]");
+      if (share) {
+        const entry = state.needIndex[Number(share.dataset.share)];
+        if (!entry) return;
+        const msg = `MyRelief Help Needed: ${entry.center.name} (${entry.center.district || entry.center.area}) still needs ${entry.need.quantity_remaining} ${entry.unit} of ${entry.need.item}. Open MyRelief to pledge before buying so nobody duplicates!`;
+        if (navigator.share) {
+          try { await navigator.share({ title: "MyRelief Help Request", text: msg }); return; } catch {}
+        }
+        try {
+          await navigator.clipboard.writeText(msg);
+          showToast("Copied WhatsApp message ✓", false);
+        } catch {
+          showToast(msg, false);
+        }
+        return;
+      }
+
+      const pledge = e.target.closest("button[data-pledge]");
+      if (pledge && !pledge.disabled) {
+        const entry = state.needIndex[Number(pledge.dataset.pledge)];
+        if (!entry) return;
+        const meta = HELP_META[entry.cat] || HELP_META.ITEMS;
+        $("pledgeNeedId").value = entry.need.need_id;
+        $("pledgeTitle").textContent = meta.sheetTitle;
+        $("pledgeSub").textContent = `${entry.need.item} · ${entry.center.name}`;
+        $("pledgeQtyLbl").textContent = meta.qtyLbl;
+        $("pledgeMaxLbl").textContent = `${fmt(entry.need.quantity_remaining)} ${entry.unit} left`;
+        $("pledgeQty").max = entry.need.quantity_remaining;
+        $("pledgeQty").value = Math.min(entry.cat === "ITEMS" ? 5 : 1, entry.need.quantity_remaining);
+        $("pledgeName").value = localStorage.getItem("myrelief-helper-name") || "";
+        $("pledgeErr").textContent = "";
+        $("pledgeSheet").showModal();
+        return;
+      }
+
+      const drop = e.target.closest("button[data-dropoff]");
+      if (drop && !drop.disabled) {
+        const id = drop.dataset.dropoff;
+        const key = dropRetryKeys[id] || (dropRetryKeys[id] = (crypto.randomUUID ? crypto.randomUUID() : `drop-${id}-${Date.now()}`));
+        drop.disabled = true;
+        try {
+          const res = await fetch(`/claims/${id}/deliver`, { method: "POST", headers: { "Idempotency-Key": key } });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showToast(data.error || "Couldn't confirm drop-off yet — try again.", true);
+            drop.disabled = false;
+            return;
+          }
+          delete dropRetryKeys[id];
+          await refreshAll();
+        } catch {
+          showToast("Spotty signal — tap Dropped off ✓ again safely.", true);
+          drop.disabled = false;
+        }
+        return;
+      }
+
+      const rel = e.target.closest("button[data-release]");
+      if (rel && !rel.disabled) {
+        rel.disabled = true;
+        try {
+          const res = await fetch(`/claims/${rel.dataset.release}/cancel`, { method: "POST" });
+          if (res.ok) await refreshAll();
+          else rel.disabled = false;
+        } catch {
+          rel.disabled = false;
+        }
+      }
+    });
+
+    /* ---------- Quantity Stepper & Pledge Submit ---------- */
+    $("qtyMinus").addEventListener("click", () => {
+      const el = $("pledgeQty");
+      el.value = Math.max(1, (Number(el.value) || 1) - 1);
+    });
+    $("qtyPlus").addEventListener("click", () => {
+      const el = $("pledgeQty");
+      const max = Number(el.max) || 9999;
+      el.value = Math.min(max, (Number(el.value) || 1) + 1);
+    });
+    $("etaChips").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-eta]");
+      if (!b) return;
+      state.selectedEta = Number(b.dataset.eta);
+      $("etaChips").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+    });
+    $("pledgeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = $("pledgeName").value.trim();
+      const qty = Number($("pledgeQty").value);
+      const max = Number($("pledgeQty").max);
+      if (!name) { $("pledgeErr").textContent = "Please enter your name so the shelter knows who's coming."; return; }
+      if (!Number.isInteger(qty) || qty < 1) { $("pledgeErr").textContent = "Please choose at least 1."; return; }
+      if (qty > max) { $("pledgeErr").textContent = `Only ${fmt(max)} still needed right now.`; return; }
+
+      $("pledgeSubmit").disabled = true;
+      try {
+        const res = await fetch("/claims", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            need_id: Number($("pledgeNeedId").value),
+            volunteer_name: name,
+            quantity: qty,
+            ttl_seconds: state.selectedEta
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          $("pledgeErr").textContent = res.status === 409
+            ? `Another neighbour just stepped in — ${fmt(data.quantity_remaining ?? 0)} remaining.`
+            : (data.error || "Could not save right now. Try again.");
+          return;
+        }
+        localStorage.setItem("myrelief-helper-name", name);
+        $("pledgeSheet").close();
+        if (isDesktop()) { state.desktopTab = "DROPS"; syncDesktopTabs(); }
+        else switchMobileTab("drops");
+        await refreshAll();
+      } catch {
+        $("pledgeErr").textContent = "Network issue — please try again.";
+      } finally {
+        $("pledgeSubmit").disabled = false;
+      }
+    });
+
+    /* ---------- "+ Report Alert" Flow ---------- */
+    function openAlertSheet() {
+      if (state.district !== "ALL") $("alertDist").value = state.district;
+      $("alertTitle").value = "";
+      $("alertDesc").value = "";
+      $("alertBy").value = localStorage.getItem("myrelief-helper-name") || "";
+      state.pickedCoords = null;
+      $("pickedLocText").textContent = "Auto-placed in area";
+      $("alertErr").textContent = "";
+      $("alertSheet").showModal();
+    }
+    $("dAlertBtn").addEventListener("click", openAlertSheet);
+    $("mobileReportFab").addEventListener("click", openAlertSheet);
+    $("alertTypeGrid").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-atype]");
+      if (!b) return;
+      state.selectedAlertType = b.dataset.atype;
+      $("alertTypeGrid").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+    });
+    $("pickMapBtn").addEventListener("click", () => {
+      $("alertSheet").close();
+      if (!isDesktop()) switchMobileTab("map");
+      state.pickingOnMap = true;
+      $("mapPickBanner").classList.add("active");
+    });
+    $("cancelPickBtn").addEventListener("click", () => {
+      state.pickingOnMap = false;
+      $("mapPickBanner").classList.remove("active");
+      $("alertSheet").showModal();
+    });
+    $("alertForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = $("alertTitle").value.trim();
+      if (!title) { $("alertErr").textContent = "Please enter the road or landmark."; return; }
+      const by = $("alertBy").value.trim() || "Neighbour";
+      const payload = {
+        district: $("alertDist").value,
+        alert_type: state.selectedAlertType,
+        title,
+        description: $("alertDesc").value.trim(),
+        reported_by: by
+      };
+      if (state.pickedCoords) {
+        payload.latitude = state.pickedCoords.lat;
+        payload.longitude = state.pickedCoords.lng;
+      }
+      $("alertSubmit").disabled = true;
+      try {
+        const res = await fetch("/alerts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { $("alertErr").textContent = data.error || "Could not post alert."; return; }
+        if ($("alertBy").value.trim()) localStorage.setItem("myrelief-helper-name", by);
+        $("alertSheet").close();
+        if (!isDesktop()) switchMobileTab("map");
+        requestAnimationFrame(() => {
+          if (state.map && data.latitude) {
+            state.map.invalidateSize();
+            state.map.flyTo([data.latitude, data.longitude], 14, { duration: 0.7 });
+          }
+        });
+        await refreshAll();
+      } catch {
+        $("alertErr").textContent = "Network issue — please try again.";
+      } finally {
+        $("alertSubmit").disabled = false;
+      }
+    });
+
+    /* ---------- "+ Ask for Help" Flow ---------- */
+    function openAskSheet() {
+      const opts = state.centers.map((c) => `<option value="${c.id}">${esc(c.name)} (${esc(c.district || c.area)})</option>`).join("");
+      $("askCenter").innerHTML = opts + `<option value="NEW">+ Add a new shelter…</option>`;
+      $("newShelterFields").style.display = state.centers.length ? "none" : "block";
+      $("askItem").value = "";
+      $("askErr").textContent = "";
+      $("askSheet").showModal();
+    }
+    $("dAskBtn").addEventListener("click", openAskSheet);
+    $("sideAskBtn").addEventListener("click", openAskSheet);
+    $("askCenter").addEventListener("change", () => {
+      $("newShelterFields").style.display = $("askCenter").value === "NEW" ? "block" : "none";
+    });
+    $("askCatGrid").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-acat]");
+      if (!b) return;
+      state.selectedAskCat = b.dataset.acat;
+      $("askUnit").value = b.dataset.unit;
+      $("askCatGrid").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+    });
+    $("askForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const isNew = $("askCenter").value === "NEW";
+      const itemName = $("askItem").value.trim();
+      if (isNew && !$("askNewName").value.trim()) { $("askErr").textContent = "Please enter the shelter name."; return; }
+      if (!itemName) { $("askErr").textContent = "Please enter what is needed."; return; }
+      const dist = $("askNewDist").value;
+      const payload = {
+        center_id: isNew ? 0 : Number($("askCenter").value),
+        center_name: isNew ? $("askNewName").value.trim() : "",
+        area: isNew ? dist : "",
+        district: isNew ? dist : "",
+        category: state.selectedAskCat,
+        unit_label: $("askUnit").value.trim() || "units",
+        item_name: itemName,
+        quantity_needed: Number($("askQty").value) || 1
+      };
+      $("askSubmit").disabled = true;
+      try {
+        const res = await fetch("/needs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { $("askErr").textContent = data.error || "Could not post request."; return; }
+        $("askSheet").close();
+        if (isDesktop()) { state.desktopTab = state.selectedAskCat; syncDesktopTabs(); }
+        else { state.helpCategory = state.selectedAskCat; switchMobileTab("help"); }
+        await refreshAll();
+      } catch {
+        $("askErr").textContent = "Network issue — please try again.";
+      } finally {
+        $("askSubmit").disabled = false;
+      }
+    });
+
+    /* ---------- Desktop Safety & Telegram Modals ---------- */
+    function openSafetyModal() {
+      $("safetyModalBody").innerHTML = checklistHTML();
+      $("safetySheet").showModal();
+    }
+    $("dSafetyBtn").addEventListener("click", openSafetyModal);
+    $("dbChecklistBtn").addEventListener("click", openSafetyModal);
+    $("dTgBtn").addEventListener("click", () => {
+      $("tgModalBody").innerHTML = telegramCardHTML();
+      $("tgSheet").showModal();
+    });
+
+    /* ---------- Live Data Sync & Countdown Ticker ---------- */
+    let inflight = null;
+    async function refreshAll() {
+      if (inflight) return inflight;
+      inflight = (async () => {
+        try {
+          const [nR, aR, pR, cR, lR] = await Promise.all([
+            fetch("/needs"), fetch("/alerts"), fetch("/prevention"), fetch("/claims"), fetch("/ledger")
+          ]);
+          if (nR.ok) state.centers = (await nR.json()).centers || [];
+          if (aR.ok) state.alerts = (await aR.json()).alerts || [];
+          if (pR.ok) {
+            const p = await pR.json();
+            state.areaRisks = p.area_risks || [];
+            state.safeZones = p.safe_zones || [];
+          }
+          if (cR.ok) state.claims = (await cR.json()).claims || [];
+          if (lR.ok) state.events = (await lR.json()).events || [];
+
+          syncRiskIndicators();
+          renderMapPins();
+          renderSidePanel();
+        } catch (err) {
+          console.error("refresh error", err);
+        } finally {
+          inflight = null;
+        }
+      })();
+      return inflight;
+    }
+
+    setInterval(() => {
+      document.querySelectorAll(".drop-timer-wrap[data-expires]").forEach((box) => {
+        const left = secsLeft(box.dataset.expires);
+        const total = Number(box.dataset.total) || 1;
+        const pct = Math.max(0, Math.min(100, (left / total) * 100));
+        const lbl = box.querySelector(".t-lbl");
+        const bar = box.querySelector(".drop-bar i");
+        if (lbl) lbl.textContent = fmtEtaLeft(left);
+        if (bar) bar.style.width = `${pct}%`;
+      });
+    }, 1000);
+
+    function connectLiveUpdates() {
+      const es = new EventSource("/events");
+      es.onopen = () => $("connDot").classList.remove("offline");
+      es.addEventListener("state_changed", (e) => {
+        try {
+          const d = JSON.parse(e.data || "{}");
+          if (d.toast) {
+            const isWarn = d.toast.startsWith("New Alert") || d.toast.startsWith("Weather Alert");
+            showToast(d.toast, isWarn);
+          }
+        } catch {}
+        refreshAll();
+      });
+      es.onerror = () => $("connDot").classList.add("offline");
+    }
+
+    let resizeT;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeT);
+      resizeT = setTimeout(() => {
+        renderSidePanel();
+        requestAnimationFrame(() => { if (state.map) state.map.invalidateSize(); });
+      }, 150);
+    });
+
+    initMap();
+    refreshAll();
+    connectLiveUpdates();
+  </script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: relief
+          POSTGRES_PASSWORD: relief
+          POSTGRES_DB: relief
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U relief -d relief"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+
+    env:
+      DATABASE_URL: postgres://relief:relief@localhost:5434/relief?sslmode=disable
+      REQUIRE_DB: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Apply migrations
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/001_init.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/002_seed.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/003_map_and_incidents.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/003_myrelief_platform.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/004_cancel_status.sql
+
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)"
+
+      - name: Vet and build
+        run: |
+          go vet ./...
+          go build ./...
+
+      - name: Run integration tests
+        run: go test -race -v ./...
