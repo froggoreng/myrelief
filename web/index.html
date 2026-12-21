@@ -110,11 +110,8 @@
       align-items: center;
     }
     .dist-select {
-      -webkit-appearance: none;
-      -moz-appearance: none;
-      appearance: none;
       height: 44px;
-      padding: 0 32px 0 14px;
+      padding: 0 12px 0 14px;
       border-radius: var(--r-pill);
       border: 1px solid var(--border-strong);
       background: var(--well);
@@ -122,12 +119,7 @@
       font: inherit;
       font-size: 16px;
       font-weight: 700;
-      line-height: 42px;
       cursor: pointer;
-    }
-    .dist-select-wrap svg.ic {
-      position: absolute; right: 10px; pointer-events: none;
-      width: 15px; height: 15px; color: var(--text-2);
     }
 
     /* Mobile Live Risk Pulse Pill (taps to Safety tab) */
@@ -801,7 +793,7 @@
           <p>Neighbours helping neighbours across Malaysia</p>
         </div>
 
-        <!-- Mobile District Pill Dropdown -->
+        <!-- Mobile District Pill Select -->
         <div class="dist-select-wrap">
           <select id="mobileDistrictSelect" class="dist-select" aria-label="Choose area">
             <option value="ALL">All Areas</option>
@@ -810,7 +802,6 @@
             <option value="Hulu Langat">Hulu Langat</option>
             <option value="Gombak">Gombak</option>
           </select>
-          <svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg>
         </div>
       </div>
 
