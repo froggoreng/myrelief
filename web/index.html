@@ -436,15 +436,42 @@
     .section-kicker:first-child { margin-top: 2px; }
 
     /* Safety Hub Cards */
-    .risk-card { position: relative; overflow: hidden; padding-left: 18px; }
+    .safety-tabs {
+      display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+      padding: 0 0 2px; margin: 0 0 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .safety-tabs::-webkit-scrollbar { display: none; }
+    .safety-tab {
+      flex: 0 0 auto;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 0 13px; border-radius: var(--r-pill);
+      border: 1px solid var(--border); background: var(--well); color: var(--text-2);
+      font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+      touch-action: manipulation;
+    }
+    .safety-tab[aria-selected="true"] {
+      background: var(--teal-soft); border-color: var(--teal); color: #FFFFFF;
+    }
+    .safety-tab .pill-cnt { font-size: 0.7rem; padding: 1px 6px; }
+    .safety-tab[aria-selected="true"] .pill-cnt { background: var(--teal); color: #091318; }
+    .safety-tab .pill-cnt.urgent { background: var(--red-soft); color: #FCA5A5; }
+    .safety-tab[aria-selected="true"] .pill-cnt.urgent { background: var(--red); color: #FFFFFF; }
+    .safety-tab .pill-cnt.ready { background: var(--green-soft); color: #34D399; }
+    .safety-tab[aria-selected="true"] .pill-cnt.ready { background: var(--green); color: #062118; }
+
+    .risk-card { position: relative; overflow: hidden; padding: 11px 14px 11px 16px; }
+    .risk-card + .risk-card { margin-top: 9px; }
     .risk-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--green); }
     .risk-card[data-risk="HEADS_UP"]::before { background: var(--amber); }
     .risk-card[data-risk="ACT_NOW"]::before { background: var(--red); }
+    .risk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
     .risk-tag {
       display: inline-flex; align-items: center; gap: 6px;
-      font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: var(--r-pill);
-      background: var(--green-soft); color: #34D399; margin-bottom: 7px;
+      font-size: 0.71rem; font-weight: 800; padding: 2px 9px; border-radius: var(--r-pill);
+      background: var(--green-soft); color: #34D399;
     }
+    .risk-dist { font-size: 0.74rem; font-weight: 600; color: var(--text-3); }
     .risk-card[data-risk="HEADS_UP"] .risk-tag { background: var(--amber-soft); color: #FCD34D; }
     .risk-card[data-risk="ACT_NOW"] .risk-tag { background: var(--red-soft); color: #FCA5A5; }
 
@@ -1253,6 +1280,7 @@
       mapLayer: "ALL",
       mobileTab: "map",     // map | help | drops | safety
       helpCategory: "ITEMS",// ITEMS | GEAR | VOLUNTEER
+      safetyTab: "WEATHER", // WEATHER | SAFE | CHECKLIST | TELEGRAM
       desktopTab: "ITEMS",  // ITEMS | GEAR | VOLUNTEER | DROPS | SAFE
       shelterFilterId: null,
       search: "",
@@ -1801,29 +1829,62 @@
     }
 
     function renderSafetyHub() {
-      const risks = state.areaRisks.filter((r) => matchesDistrict(r.district));
-      const riskCards = risks.map((r) => {
-        const info = RISK_INFO[r.risk_level] || RISK_INFO.CALM;
-        return `
-          <article class="card risk-card" data-risk="${r.risk_level}">
-            <span class="risk-tag">${esc(info.label)} · ${esc(r.district)}</span>
-            <h3 class="need-title" style="margin-bottom:4px">${esc(r.headline)}</h3>
-            <p style="margin:0;font-size:0.82rem;color:var(--text-2)">${esc(r.advice)}</p>
-          </article>`;
-      }).join("");
+      const risks = state.areaRisks
+        .filter((r) => matchesDistrict(r.district))
+        .slice()
+        .sort((a, b) => ((RISK_INFO[b.risk_level]?.rank || 0) - (RISK_INFO[a.risk_level]?.rank || 0)));
+      const safeCount = state.safeZones.filter((z) => matchesDistrict(z.district)).length;
+      const { done, total } = checklistStats();
+      const urgentCount = risks.filter((r) => r.risk_level === "ACT_NOW").length;
+      const headsUpCount = risks.filter((r) => r.risk_level === "HEADS_UP").length;
+      const active = state.safetyTab || "WEATHER";
 
-      return `
-        <div class="section-kicker">
-          <span>Area Weather Readiness</span>
-          <button type="button" class="btn btn-sm" id="mobileSimBtn">${svgIc("i-rain")}Test Weather Alert</button>
-        </div>
-        ${riskCards || `<div class="card">No weather alerts right now.</div>`}
-        <div class="section-kicker"><span>Safe High-Ground Parking &amp; Water</span></div>
-        ${renderSafeZonesCards()}
-        <div class="section-kicker"><span>Before Heavy Rain Hits</span></div>
-        ${checklistHTML()}
-        <div class="section-kicker"><span>Field Reporting</span></div>
-        ${telegramCardHTML()}`;
+      const weatherBadge = urgentCount > 0
+        ? `<span class="pill-cnt urgent">${urgentCount} alert${urgentCount > 1 ? "s" : ""}</span>`
+        : headsUpCount > 0
+          ? `<span class="pill-cnt">${headsUpCount}</span>`
+          : "";
+      const chkCls = done === total ? "ready" : "";
+
+      const tabsHTML = `
+        <div class="safety-tabs" role="tablist" aria-label="Safety sections">
+          <button type="button" class="safety-tab" role="tab" data-stab="WEATHER" aria-selected="${active === "WEATHER"}">Weather${weatherBadge}</button>
+          <button type="button" class="safety-tab" role="tab" data-stab="SAFE" aria-selected="${active === "SAFE"}">Safe Spots <span class="pill-cnt num">${safeCount}</span></button>
+          <button type="button" class="safety-tab" role="tab" data-stab="CHECKLIST" aria-selected="${active === "CHECKLIST"}">Checklist <span class="pill-cnt ${chkCls} num">${done}/${total}</span></button>
+          <button type="button" class="safety-tab" role="tab" data-stab="TELEGRAM" aria-selected="${active === "TELEGRAM"}">Telegram</button>
+        </div>`;
+
+      let panelHTML = "";
+      if (active === "WEATHER") {
+        const riskCards = risks.map((r) => {
+          const info = RISK_INFO[r.risk_level] || RISK_INFO.CALM;
+          return `
+            <article class="card risk-card" data-risk="${r.risk_level}">
+              <div class="risk-head">
+                <span class="risk-tag">${esc(info.label)}</span>
+                <span class="risk-dist">${esc(r.district)}</span>
+              </div>
+              <h3 class="need-title" style="font-size:0.9rem;margin-bottom:3px">${esc(r.headline)}</h3>
+              <p style="margin:0;font-size:0.79rem;color:var(--text-2);line-height:1.38">${esc(r.advice)}</p>
+            </article>`;
+        }).join("");
+        panelHTML = `
+          <div class="section-kicker" style="margin-top:0">
+            <span>Area Weather Readiness</span>
+            <button type="button" class="btn btn-sm" id="mobileSimBtn">${svgIc("i-rain")}Test Alert</button>
+          </div>
+          ${riskCards || `<div class="card">No weather alerts right now.</div>`}`;
+      } else if (active === "SAFE") {
+        panelHTML = `
+          <div class="section-kicker" style="margin-top:0"><span>High-Ground Parking &amp; Water</span></div>
+          ${renderSafeZonesCards()}`;
+      } else if (active === "CHECKLIST") {
+        panelHTML = checklistHTML();
+      } else {
+        panelHTML = telegramCardHTML();
+      }
+
+      return `${tabsHTML}${panelHTML}`;
     }
 
     function renderSidePanel() {
@@ -1936,7 +1997,17 @@
       const b = e.target.closest(".bnav-btn[data-mtab]");
       if (b) switchMobileTab(b.dataset.mtab);
     });
-    $("mobileRiskBtn").addEventListener("click", () => switchMobileTab("safety"));
+    $("mobileRiskBtn").addEventListener("click", () => {
+      state.safetyTab = "WEATHER";
+      switchMobileTab("safety");
+    });
+    document.addEventListener("click", (e) => {
+      const st = e.target.closest(".safety-tab[data-stab]");
+      if (!st) return;
+      state.safetyTab = st.dataset.stab;
+      renderSidePanel();
+      $("sideBody").scrollTop = 0;
+    });
 
     $("mobileCatBar").addEventListener("click", (e) => {
       const b = e.target.closest(".cat-pill[data-cat]");
