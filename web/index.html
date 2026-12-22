@@ -718,6 +718,82 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* ---------- Grab-Style First-Time App Tour ---------- */
+    .tour-root {
+      position: fixed; inset: 0; z-index: 4200;
+      display: none; touch-action: manipulation;
+    }
+    .tour-root.open { display: block; }
+    .tour-dim {
+      position: fixed; inset: 0;
+      background: rgba(4, 7, 15, 0.78);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+    }
+    .tour-spot {
+      position: fixed;
+      border-radius: 16px;
+      pointer-events: none;
+      box-shadow: 0 0 0 9999px rgba(4, 7, 15, 0.74), 0 0 0 2px var(--coral), 0 0 28px rgba(255, 107, 74, 0.45);
+      transition: top 0.24s cubic-bezier(.22,1,.36,1), left 0.24s cubic-bezier(.22,1,.36,1), width 0.24s cubic-bezier(.22,1,.36,1), height 0.24s cubic-bezier(.22,1,.36,1), border-radius 0.24s;
+    }
+    .tour-card {
+      position: fixed;
+      width: min(340px, calc(100vw - 28px));
+      background: #141C2E;
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 18px 18px 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      animation: tourPop 0.2s ease-out;
+    }
+    .tour-card.centered {
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      padding: 24px 20px 18px;
+      animation: tourPopCenter 0.2s ease-out;
+    }
+    @keyframes tourPop {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes tourPopCenter {
+      from { opacity: 0; transform: translate(-50%, -47%) scale(0.96); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+    .tour-logo { width: 56px; height: 56px; margin: 0 auto 12px; display: block; }
+    .tour-step-tag {
+      font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+      color: #FFA793; margin-bottom: 6px;
+    }
+    .tour-title { margin: 0 0 6px; font-size: 1.08rem; font-weight: 800; line-height: 1.25; }
+    .tour-body { margin: 0; font-size: 0.84rem; color: var(--text-2); line-height: 1.48; }
+    .tour-dots {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      margin: 14px 0 14px;
+    }
+    .tour-dot {
+      width: 6px; height: 6px; border-radius: 99px;
+      background: rgba(255, 255, 255, 0.2);
+      transition: width 0.2s, background 0.2s;
+    }
+    .tour-dot.active { width: 18px; background: var(--coral); }
+    .tour-actions {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .tour-skip {
+      min-height: 44px; padding: 0 10px; border: 0; background: transparent;
+      color: var(--text-3); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .tour-skip:hover { color: var(--text); }
+    .tour-nav-btns { display: flex; align-items: center; gap: 8px; }
+    .tour-nav-btns .btn { min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 0.82rem; }
+    .tour-icon-btn {
+      width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0;
+      border-radius: 99px; display: inline-grid; place-items: center;
+    }
+
     /* ================================================================
        DESKTOP ADAPTIVE VIEW (>= 900px) — 60% Map / 40% Panel Split
        ================================================================ */
@@ -850,6 +926,7 @@
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-rain" viewBox="0 0 24 24"><path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24"/><path d="M16 14v6M8 14v6M12 16v6"/></symbol>
     <symbol id="i-nav" viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-2-8-8-2z"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.5a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.1-2.6 3.7"/><path d="M12 17.2h.01"/></symbol>
   </svg>
 
   <div class="app-shell">
@@ -895,6 +972,7 @@
         <button type="button" class="btn" id="dAskBtn"><svg class="ic"><use href="#i-plus"/></svg>Ask for Help</button>
         <button type="button" class="btn" id="dSafetyBtn"><svg class="ic"><use href="#i-shield"/></svg>Safety &amp; Checklist</button>
         <button type="button" class="btn btn-teal" id="dTgBtn"><svg class="ic"><use href="#i-send"/></svg>Telegram Bot</button>
+        <button type="button" class="btn tour-icon-btn" id="dTourBtn" aria-label="Quick app tour" title="Quick app tour"><svg class="ic"><use href="#i-help"/></svg></button>
       </div>
     </header>
 
@@ -972,6 +1050,7 @@
           <div class="side-title-row">
             <h2 class="font-display" id="sideHeading">How You Can Help</h2>
             <button type="button" class="btn btn-sm" id="sideAskBtn"><svg class="ic" style="width:15px;height:15px"><use href="#i-plus"/></svg>Ask for Help</button>
+            <button type="button" class="btn btn-sm" id="sideTourBtn" style="display:none"><svg class="ic" style="width:15px;height:15px"><use href="#i-help"/></svg>App tour</button>
           </div>
           <button type="button" class="shelter-chip" id="shelterFilterChip"></button>
           <div class="cat-pills" id="mobileCatBar" role="tablist" aria-label="Help categories">
@@ -1231,6 +1310,13 @@
   </dialog>
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <!-- Grab-Style First-Time Onboarding Tour -->
+  <div class="tour-root" id="tourRoot" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+    <div class="tour-dim" id="tourDim"></div>
+    <div class="tour-spot" id="tourSpot"></div>
+    <div class="tour-card" id="tourCard"></div>
+  </div>
 
   <script>
     const $ = (id) => document.getElementById(id);
@@ -1941,6 +2027,7 @@
         const isNeedsTab = ["ITEMS", "GEAR", "VOLUNTEER"].includes(state.desktopTab);
         heading.textContent = state.desktopTab === "DROPS" ? "My Active Drops" : (state.desktopTab === "SAFE" ? "Safe Parking & Water" : "How You Can Help");
         askBtn.style.display = isNeedsTab ? "inline-flex" : "none";
+        $("sideTourBtn").style.display = "none";
         searchWrap.style.display = isNeedsTab ? "block" : "none";
         if (isNeedsTab) body.innerHTML = renderNeedsFeed(state.desktopTab);
         else if (state.desktopTab === "DROPS") body.innerHTML = renderDropsFeed();
@@ -1950,6 +2037,7 @@
           head.style.display = "flex";
           heading.textContent = "How You Can Help";
           askBtn.style.display = "inline-flex";
+          $("sideTourBtn").style.display = "none";
           $("mobileCatBar").style.display = "flex";
           searchWrap.style.display = "block";
           body.innerHTML = renderNeedsFeed(state.helpCategory);
@@ -1957,6 +2045,7 @@
           head.style.display = "flex";
           heading.textContent = "My Active Drops";
           askBtn.style.display = "none";
+          $("sideTourBtn").style.display = "none";
           $("mobileCatBar").style.display = "none";
           searchWrap.style.display = "none";
           body.innerHTML = renderDropsFeed();
@@ -1964,6 +2053,7 @@
           head.style.display = "flex";
           heading.textContent = "Safety & Prevention";
           askBtn.style.display = "none";
+          $("sideTourBtn").style.display = "inline-flex";
           $("mobileCatBar").style.display = "none";
           searchWrap.style.display = "none";
           body.innerHTML = renderSafetyHub();
@@ -2478,13 +2568,202 @@
       clearTimeout(resizeT);
       resizeT = setTimeout(() => {
         renderSidePanel();
-        requestAnimationFrame(() => { if (state.map) state.map.invalidateSize(); });
+        requestAnimationFrame(() => {
+          if (state.map) state.map.invalidateSize();
+          if (tourState.open) renderTourStep();
+        });
       }, 150);
+    });
+
+    /* ---------- Grab-Style First-Time Onboarding Tour ---------- */
+    const TOUR_KEY = "myrelief-tour-seen";
+    const tourState = { open: false, idx: 0 };
+
+    function getTourSteps() {
+      const desk = isDesktop();
+      return [
+        {
+          target: null,
+          title: "Welcome to MyRelief",
+          body: "Spot road hazards like Waze, bring shelter supplies like Grab, and stay prepared before heavy rain hits.",
+          primary: "Show me around"
+        },
+        {
+          target: "#mapLayerBar",
+          title: "Filter what's nearby",
+          body: "Switch between live Alerts, open Shelters, and High-Ground Parking or Water Tankers. Tap any pin for details and Waze directions.",
+          radius: 999
+        },
+        {
+          target: desk ? "#dAlertBtn" : "#mobileReportFab",
+          title: "Warn neighbours in seconds",
+          body: "See a flooded road, landslide, or water cut? Drop a pin on the exact spot so nearby drivers know right away.",
+          radius: desk ? 12 : 999
+        },
+        {
+          target: desk ? "#desktopSideTabs" : '.bnav-btn[data-mtab="help"]',
+          title: "Bring items without duplicates",
+          body: 'Tap "I\'ll bring this" to hold an item while you\'re on the way, then tap "Dropped off" once you reach the shelter.',
+          radius: 14
+        },
+        {
+          target: desk ? "#dTgBtn" : '.bnav-btn[data-mtab="safety"]',
+          title: "Stay ready before it hits",
+          body: desk
+            ? "Weak mobile signal? Use our Telegram bot to check needs, report floods, or confirm drop-offs live."
+            : "Check weather alerts, high-ground parking, your ready-to-go checklist, and our Telegram bot for weak signal.",
+          radius: 14,
+          primary: "Got it"
+        }
+      ];
+    }
+
+    function positionTourCard(rect) {
+      const card = $("tourCard");
+      card.style.left = "";
+      card.style.top = "";
+      card.style.bottom = "";
+      if (!rect) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const margin = 14;
+      const cw = Math.min(340, vw - margin * 2);
+      card.style.width = `${cw}px`;
+      const ch = card.offsetHeight || 190;
+
+      const left = Math.max(margin, Math.min(vw - cw - margin, rect.left + rect.width / 2 - cw / 2));
+      card.style.left = `${left}px`;
+
+      const spaceBelow = vh - rect.bottom - margin;
+      const spaceAbove = rect.top - margin;
+      if (spaceBelow >= ch + 14 || spaceBelow >= spaceAbove) {
+        const top = Math.min(vh - ch - margin, rect.bottom + 14);
+        card.style.top = `${Math.max(margin, top)}px`;
+      } else {
+        const top = Math.max(margin, rect.top - ch - 14);
+        card.style.top = `${top}px`;
+      }
+    }
+
+    function renderTourStep() {
+      const steps = getTourSteps();
+      if (tourState.idx >= steps.length) { closeTour(true); return; }
+      const step = steps[tourState.idx];
+      const isWelcome = !step.target;
+      const spot = $("tourSpot");
+      const dim = $("tourDim");
+      const card = $("tourCard");
+
+      card.classList.toggle("centered", isWelcome);
+      const stepLabel = isWelcome ? "" : `<div class="tour-step-tag">Tip ${tourState.idx} of ${steps.length - 1}</div>`;
+      const logoHTML = isWelcome ? `<img src="/icon.svg" alt="" class="tour-logo" />` : "";
+      const dotsHTML = steps.map((_, i) => `<span class="tour-dot ${i === tourState.idx ? "active" : ""}"></span>`).join("");
+      const backBtn = tourState.idx > 0
+        ? `<button type="button" class="btn" id="tourBackBtn">Back</button>`
+        : "";
+      const nextLabel = step.primary || "Next";
+
+      card.innerHTML = `
+        ${logoHTML}
+        ${stepLabel}
+        <h3 class="tour-title font-display" id="tourTitle">${esc(step.title)}</h3>
+        <p class="tour-body">${esc(step.body)}</p>
+        <div class="tour-dots" aria-hidden="true">${dotsHTML}</div>
+        <div class="tour-actions">
+          <button type="button" class="tour-skip" id="tourSkipBtn">Skip</button>
+          <div class="tour-nav-btns">
+            ${backBtn}
+            <button type="button" class="btn btn-coral" id="tourNextBtn">${esc(nextLabel)}</button>
+          </div>
+        </div>`;
+
+      $("tourSkipBtn").onclick = () => closeTour(true);
+      $("tourNextBtn").onclick = () => {
+        if (tourState.idx >= steps.length - 1) closeTour(true);
+        else { tourState.idx++; renderTourStep(); }
+      };
+      const bb = $("tourBackBtn");
+      if (bb) bb.onclick = () => { tourState.idx = Math.max(0, tourState.idx - 1); renderTourStep(); };
+
+      if (isWelcome) {
+        dim.style.display = "block";
+        spot.style.display = "none";
+        positionTourCard(null);
+        return;
+      }
+
+      const el = document.querySelector(step.target);
+      if (!el || el.offsetParent === null) {
+        dim.style.display = "block";
+        spot.style.display = "none";
+        card.classList.add("centered");
+        positionTourCard(null);
+        return;
+      }
+
+      dim.style.display = "none";
+      const r = el.getBoundingClientRect();
+      const pad = 6;
+      const sx = Math.max(4, r.left - pad);
+      const sy = Math.max(4, r.top - pad);
+      const sw = Math.min(window.innerWidth - sx - 4, r.width + pad * 2);
+      const sh = Math.min(window.innerHeight - sy - 4, r.height + pad * 2);
+
+      spot.style.display = "block";
+      spot.style.left = `${sx}px`;
+      spot.style.top = `${sy}px`;
+      spot.style.width = `${sw}px`;
+      spot.style.height = `${sh}px`;
+      spot.style.borderRadius = `${step.radius || 14}px`;
+
+      requestAnimationFrame(() => positionTourCard({ left: sx, top: sy, right: sx + sw, bottom: sy + sh, width: sw, height: sh }));
+    }
+
+    function openTour(startIdx = 0) {
+      if (state.pickingOnMap) return;
+      if (!isDesktop() && state.mobileTab !== "map") switchMobileTab("map");
+      tourState.open = true;
+      tourState.idx = startIdx;
+      $("tourRoot").classList.add("open");
+      requestAnimationFrame(() => {
+        if (state.map) state.map.invalidateSize();
+        renderTourStep();
+      });
+    }
+
+    function closeTour(markSeen) {
+      tourState.open = false;
+      $("tourRoot").classList.remove("open");
+      if (markSeen) {
+        try { localStorage.setItem(TOUR_KEY, "1"); } catch {}
+      }
+    }
+
+    $("dTourBtn").addEventListener("click", () => openTour(0));
+    $("sideTourBtn").addEventListener("click", () => openTour(0));
+    document.addEventListener("keydown", (e) => {
+      if (!tourState.open) return;
+      if (e.key === "Escape") closeTour(true);
+      else if (e.key === "ArrowRight") {
+        const len = getTourSteps().length;
+        if (tourState.idx >= len - 1) closeTour(true);
+        else { tourState.idx++; renderTourStep(); }
+      } else if (e.key === "ArrowLeft" && tourState.idx > 0) {
+        tourState.idx--; renderTourStep();
+      }
     });
 
     initMap();
     refreshAll();
     connectLiveUpdates();
+
+    try {
+      if (!localStorage.getItem(TOUR_KEY)) {
+        setTimeout(() => {
+          if (!document.querySelector("dialog[open]") && !state.pickingOnMap) openTour(0);
+        }, 650);
+      }
+    } catch {}
   </script>
 </body>
 </html>
