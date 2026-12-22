@@ -574,9 +574,51 @@
     }
     .close-btn:hover { background: var(--hover); color: var(--text); }
     .sheet-body {
-      flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-      padding: 14px 18px 10px;
+      flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+      padding: 14px 18px 14px;
     }
+    /* Grab/Waze-style Center Crosshair Pin Picker */
+    .center-picker {
+      display: none;
+      position: absolute; left: 50%; top: 50%; z-index: 540;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      flex-direction: column; align-items: center;
+      transition: transform 0.14s ease-out;
+    }
+    .center-picker.active { display: flex; }
+    .center-picker.moving { transform: translate(-50%, -118%); }
+    .picker-pin {
+      width: 44px; height: 44px; border-radius: 50% 50% 50% 0;
+      background: var(--coral); border: 3px solid #FFFFFF;
+      transform: rotate(-45deg);
+      display: grid; place-items: center;
+      box-shadow: 0 10px 26px rgba(255, 107, 74, 0.55);
+    }
+    .picker-pin svg.ic { transform: rotate(45deg); color: #FFFFFF; width: 20px; height: 20px; }
+    .picker-shadow {
+      width: 14px; height: 6px; border-radius: 50%;
+      background: rgba(0, 0, 0, 0.55); margin-top: 4px;
+    }
+    .map-pick-card {
+      display: none;
+      position: absolute; left: 12px; right: 12px; bottom: 14px; z-index: 560;
+      background: rgba(18, 24, 38, 0.96); backdrop-filter: blur(14px);
+      border: 1px solid var(--border-strong); border-radius: 18px;
+      padding: 12px 14px; box-shadow: var(--shadow-pop);
+      flex-direction: column; gap: 10px;
+    }
+    .map-pick-card.active { display: flex; }
+    .map-pick-title { font-weight: 700; font-size: 0.88rem; }
+    .map-pick-sub { font-size: 0.76rem; color: var(--text-2); margin-top: 2px; }
+    .map-pick-actions { display: flex; gap: 8px; }
+    .map-pick-actions .btn { flex: 1; min-height: 44px; }
+    .trust-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: var(--r-pill);
+      background: var(--amber-soft); color: #FCD34D;
+    }
+    .trust-pill.verified { background: var(--green-soft); color: #34D399; }
     .sheet-foot {
       flex: none;
       display: flex; gap: 10px;
@@ -869,9 +911,21 @@
           </button>
         </div>
 
-        <div class="map-pick-banner" id="mapPickBanner">
-          <span>Tap the map to drop your pin</span>
-          <button type="button" class="btn btn-sm" id="cancelPickBtn" style="min-height:30px;background:#090D16;border:0">Cancel</button>
+        <!-- Grab/Waze-style center crosshair pin picker -->
+        <div class="center-picker" id="centerPicker" aria-hidden="true">
+          <div class="picker-pin"><svg class="ic"><use href="#i-alert"/></svg></div>
+          <div class="picker-shadow"></div>
+        </div>
+
+        <div class="map-pick-card" id="mapPickCard">
+          <div>
+            <div class="map-pick-title">Move the map under the pin</div>
+            <div class="map-pick-sub num" id="mapPickCoords">Drag to the exact flooded road or spot</div>
+          </div>
+          <div class="map-pick-actions">
+            <button type="button" class="btn" id="cancelPickBtn">Cancel</button>
+            <button type="button" class="btn btn-coral" id="confirmPickBtn">Use this spot</button>
+          </div>
         </div>
       </section>
 
@@ -1032,9 +1086,14 @@
         </div>
         <div class="field">
           <label><span>Pin location</span><span id="pickedLocText" style="color:#5EEAD4">Auto-placed in area</span></label>
-          <button type="button" class="btn" id="pickMapBtn" style="width:100%;border-radius:12px">
-            <svg class="ic"><use href="#i-pin"/></svg>Tap exact spot on map
-          </button>
+          <div class="nav-pair">
+            <button type="button" class="btn" id="pickMapBtn" style="border-radius:12px">
+              <svg class="ic"><use href="#i-pin"/></svg>Move pin on map
+            </button>
+            <button type="button" class="btn" id="useGpsPinBtn" style="border-radius:12px">
+              <svg class="ic"><use href="#i-gps"/></svg>Use my GPS
+            </button>
+          </div>
         </div>
         <div class="field">
           <label for="alertBy">Your name</label>
@@ -1407,14 +1466,48 @@
       }).addTo(state.map);
       state.pinsLayer = L.layerGroup().addTo(state.map);
 
-      state.map.on("click", (e) => {
-        if (!state.pickingOnMap) return;
-        state.pickingOnMap = false;
-        $("mapPickBanner").classList.remove("active");
-        state.pickedCoords = { lat: Number(e.latlng.lat.toFixed(5)), lng: Number(e.latlng.lng.toFixed(5)) };
-        $("pickedLocText").textContent = `Pinned (${state.pickedCoords.lat}, ${state.pickedCoords.lng})`;
-        $("alertSheet").showModal();
+      state.map.on("movestart", () => {
+        if (state.pickingOnMap) $("centerPicker").classList.add("moving");
       });
+      state.map.on("move", () => {
+        if (!state.pickingOnMap) return;
+        const c = state.map.getCenter();
+        $("mapPickCoords").textContent = `Pin at ${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`;
+      });
+      state.map.on("moveend", () => {
+        if (state.pickingOnMap) $("centerPicker").classList.remove("moving");
+      });
+    }
+
+    let previewPinMarker = null;
+    function setPreviewPin(lat, lng) {
+      if (!state.map) return;
+      if (previewPinMarker) state.map.removeLayer(previewPinMarker);
+      const pIcon = L.divIcon({
+        className: "",
+        html: `<div class="pin-alert watch">${svgIc("i-pin")}</div>`,
+        iconSize: [40, 40], iconAnchor: [20, 20]
+      });
+      previewPinMarker = L.marker([lat, lng], { icon: pIcon }).addTo(state.map);
+    }
+    function clearPreviewPin() {
+      if (previewPinMarker && state.map) {
+        state.map.removeLayer(previewPinMarker);
+        previewPinMarker = null;
+      }
+    }
+    async function reverseGeocodeHint(lat, lng) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=17`, {
+          headers: { "Accept": "application/json" }
+        });
+        if (!res.ok) return "";
+        const data = await res.json();
+        const road = data.address?.road || data.address?.suburb || data.address?.neighbourhood || "";
+        return road;
+      } catch {
+        return "";
+      }
     }
 
     function openPinSheet(kind, obj) {
@@ -1426,9 +1519,16 @@
 
       if (kind === "ALERT") {
         const danger = obj.severity === "DANGER";
-        kicker.innerHTML = `<span class="still-pill" style="background:${danger ? "var(--red-soft)" : "var(--amber-soft)"};color:${danger ? "#FCA5A5" : "#FCD34D"}">${esc(alertLabel(obj.alert_type))} · ${esc(obj.district)}</span>`;
+        const isVerified = (obj.confirmations || 1) >= 3;
+        const trustHTML = isVerified
+          ? `<span class="trust-pill verified">Verified · ${obj.confirmations} neighbours</span>`
+          : `<span class="trust-pill">Unverified · ${obj.confirmations} report${obj.confirmations === 1 ? "" : "s"}</span>`;
+        kicker.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+          <span class="still-pill" style="background:${danger ? "var(--red-soft)" : "var(--amber-soft)"};color:${danger ? "#FCA5A5" : "#FCD34D"}">${esc(alertLabel(obj.alert_type))} · ${esc(obj.district)}</span>
+          ${trustHTML}
+        </div>`;
         title.textContent = obj.title;
-        sub.textContent = `Shared by ${obj.reported_by} · ${fmtAgo(obj.created_at)} · ${obj.confirmations} confirmed`;
+        sub.textContent = `Shared by ${obj.reported_by} · ${fmtAgo(obj.created_at)}`;
         body.innerHTML = `
           ${obj.description ? `<p style="margin:0 0 14px;color:var(--text-2);font-size:0.88rem">${esc(obj.description)}</p>` : ""}
           <div class="nav-pair" style="margin-bottom:8px">
@@ -2056,16 +2156,79 @@
       state.selectedAlertType = b.dataset.atype;
       $("alertTypeGrid").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
     });
-    $("pickMapBtn").addEventListener("click", () => {
+    function startPinPicking() {
       $("alertSheet").close();
       if (!isDesktop()) switchMobileTab("map");
       state.pickingOnMap = true;
-      $("mapPickBanner").classList.add("active");
-    });
-    $("cancelPickBtn").addEventListener("click", () => {
+      $("centerPicker").classList.add("active");
+      $("mapPickCard").classList.add("active");
+      requestAnimationFrame(() => {
+        if (!state.map) return;
+        state.map.invalidateSize();
+        const c = state.map.getCenter();
+        $("mapPickCoords").textContent = `Pin at ${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`;
+      });
+    }
+    function stopPinPicking() {
       state.pickingOnMap = false;
-      $("mapPickBanner").classList.remove("active");
+      $("centerPicker").classList.remove("active", "moving");
+      $("mapPickCard").classList.remove("active");
+    }
+
+    $("pickMapBtn").addEventListener("click", startPinPicking);
+    $("cancelPickBtn").addEventListener("click", () => {
+      stopPinPicking();
       $("alertSheet").showModal();
+    });
+    $("confirmPickBtn").addEventListener("click", async () => {
+      const c = state.map.getCenter();
+      const lat = Number(c.lat.toFixed(5));
+      const lng = Number(c.lng.toFixed(5));
+      state.pickedCoords = { lat, lng };
+      setPreviewPin(lat, lng);
+      stopPinPicking();
+      $("pickedLocText").textContent = `Pinned (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+      $("alertSheet").showModal();
+      const road = await reverseGeocodeHint(lat, lng);
+      if (road) {
+        $("pickedLocText").textContent = `Pinned: ${road}`;
+        if (!$("alertTitle").value.trim()) {
+          $("alertTitle").value = `${alertLabel(state.selectedAlertType)}: ${road}`;
+        }
+      }
+    });
+    $("useGpsPinBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        showToast("Location unavailable — use Move pin on map instead.", true);
+        return;
+      }
+      $("useGpsPinBtn").disabled = true;
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(5));
+          const lng = Number(pos.coords.longitude.toFixed(5));
+          state.pickedCoords = { lat, lng };
+          setPreviewPin(lat, lng);
+          if (state.map) state.map.flyTo([lat, lng], 15, { duration: 0.6 });
+          $("pickedLocText").textContent = `GPS pinned (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+          $("useGpsPinBtn").disabled = false;
+          const road = await reverseGeocodeHint(lat, lng);
+          if (road) {
+            $("pickedLocText").textContent = `GPS: ${road}`;
+            if (!$("alertTitle").value.trim()) {
+              $("alertTitle").value = `${alertLabel(state.selectedAlertType)}: ${road}`;
+            }
+          }
+        },
+        () => {
+          $("useGpsPinBtn").disabled = false;
+          showToast("Could not get GPS — tap Move pin on map instead.", true);
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    });
+    $("alertSheet").addEventListener("close", () => {
+      if (!state.pickingOnMap) clearPreviewPin();
     });
     $("alertForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -2093,6 +2256,7 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok) { $("alertErr").textContent = data.error || "Could not post alert."; return; }
         if ($("alertBy").value.trim()) localStorage.setItem("myrelief-helper-name", by);
+        clearPreviewPin();
         $("alertSheet").close();
         if (!isDesktop()) switchMobileTab("map");
         requestAnimationFrame(() => {
